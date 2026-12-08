@@ -19,6 +19,7 @@ const getToken = () => Promise.resolve('signed.person.token')
 afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   document.body.style.overflow = ''
   document.body.replaceChildren()
 })
@@ -155,7 +156,9 @@ describe('0.9.0: full screen is modal: the page beside it is out of reach while 
 
 describe('0.9.0: on a phone, one view: full screen, and the box says so', () => {
   function phone() {
-    vi.spyOn(window, 'matchMedia').mockImplementation(
+    // jsdom has no matchMedia, and vitest 4+ spies only on a function that exists: stub it, as chat-host.test.tsx does.
+    vi.stubGlobal(
+      'matchMedia',
       (query: string) =>
         ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {}, onchange: null }) as unknown as MediaQueryList,
     )
