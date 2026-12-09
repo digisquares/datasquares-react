@@ -264,6 +264,7 @@ protocol:
 
 ```ts
 embed.current?.setParams({ region: 'east' })   // wins over the URL's p_* defaults
+embed.current?.setFilters([{ fieldId: 'f-region', operator: 'in', value: ['East', 'West'] }])  // [] clears them
 embed.current?.setPage('page-id')
 embed.current?.refresh()                       // re-fetch the content
 embed.current?.open('item-id')                 // a menu token: another item of the menu
@@ -274,9 +275,28 @@ const { pageId, params } = await embed.current!.getState()   // rejects after 5 
 
 Commands can be sent as soon as the ref is set, e.g. from an effect on mount:
 until the page in the frame is listening, they wait, and go out when it first
-speaks. Only the last `setParams`, `setPage`, `refresh` and `open` wait — each
+speaks. Only the last `setParams`, `setFilters`, `setPage`, `refresh` and `open` wait — each
 replaces the one before. When `src` changes (another dashboard, page, theme or params)
 or after `reload()`, the new page is waited for the same way.
+
+### Setting the filters
+
+`setFilters` sets the filters a click on a chart or a filter card would, replacing them; `setFilters([])` clears
+them. Name a field by its id, as `onFilterChange` gives it, so a page can keep the filters it heard and set them
+again:
+
+```ts
+embed.current?.setFilters([
+  { fieldId: 'f-region', operator: 'in', value: ['East', 'West'] },
+  { fieldId: 'f-ordered', operator: 'between', relative: 'last_30_days' },  // a quick period
+])
+```
+
+Operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `like`, `contains`, `starts_with`, `ends_with` take one value
+(text up to 500 characters, a number, `true` or `false`); `in` and `not_in` 1 to 1,000 values; `between` two values
+or a `relative` period. Up to 50 filters; a list with a filter the embed cannot take is ignored whole. The
+dashboard's own filters stay, and the person's access holds whatever is asked. `onFilterChange` then hears the
+filters in force, unless nothing changed. Needs the DataSquares embed page of 9 Dec 2026 or later.
 
 ## The embed as state: `useDataSquaresEmbed()`
 
@@ -302,7 +322,7 @@ function Analytics() {
 
 It gives `status` (`loading` · `ready` · `error`), `error`, `contentType`,
 `items` and `item` (a menu token's), `pages`, `pageId`, `filters`, and the
-commands (`setParams`, `setPage`, `refresh`, `open`, `reload`,
+commands (`setParams`, `setFilters`, `setPage`, `refresh`, `open`, `reload`,
 `requestFullscreen`, `getState`). Pass your own `onReady`, `onItemChange`,
 `onError`, `onPageChange`, `onFilterChange`, `onStatusChange` or `onPointClick`
 to the hook, not to the component after `{...embed.bind}`, where they would
@@ -879,7 +899,7 @@ chat.ask('Why did margin drop?')
 | `height`, `auto-height` | The frame's height (default 600), or grow to the content. |
 | `load-timeout`, `frame-title` | As the React props. |
 
-Methods: `setParams(params)`, `setPage(id)`, `open(itemId)`, `refresh()`,
+Methods: `setParams(params)`, `setFilters(filters)`, `setPage(id)`, `open(itemId)`, `refresh()`,
 `getState()` (a promise), `reload()`. Events: `ds-ready`, `ds-item-change`,
 `ds-page-change`, `ds-point-click`, `ds-filter-change`, `ds-resize`, `ds-error`,
 `ds-status-change`.

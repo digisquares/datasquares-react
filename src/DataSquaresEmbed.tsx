@@ -63,6 +63,7 @@ import {
   EMBED_PROTOCOL_VERSION,
   type EmbedContentType,
   type EmbedFilter,
+  type EmbedFilterInput,
   type EmbedInMessage,
   type EmbedMenuItem,
   type EmbedOutMessage,
@@ -179,6 +180,12 @@ export interface DataSquaresEmbedProps {
 export interface DataSquaresEmbedHandle {
   /** Override dashboard parameter values (wins over the URL's p_* defaults). Waits until the embed listens. */
   setParams: (params: Record<string, unknown>) => void
+  /**
+   * Set the dashboard's filters, replacing what a click or a filter card chose; `[]` clears them. The filters
+   * `onFilterChange` gave you are taken as they are. `onFilterChange` then hears them in force, unless nothing changed.
+   * Waits until the embed listens.
+   */
+  setFilters: (filters: ReadonlyArray<EmbedFilterInput | EmbedFilter>) => void
   /** Switch the visible dashboard page. Waits until the embed listens. */
   setPage: (pageId: string) => void
   /** Re-fetch the shared content. Waits until the embed listens. */
@@ -199,7 +206,7 @@ interface PendingState {
 }
 
 /** Commands of these kinds replace a waiting one of the same kind: only the last matters to the embed. */
-const LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-page', 'ds:refresh', 'ds:open'])
+const LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-filters', 'ds:set-page', 'ds:refresh', 'ds:open'])
 
 let requestCounter = 0
 
@@ -351,6 +358,7 @@ export const DataSquaresEmbed = forwardRef<DataSquaresEmbedHandle, DataSquaresEm
       ref,
       (): DataSquaresEmbedHandle => ({
         setParams: (p) => post({ type: 'ds:set-params', version: EMBED_PROTOCOL_VERSION, params: p }),
+        setFilters: (filters) => post({ type: 'ds:set-filters', version: EMBED_PROTOCOL_VERSION, filters: [...filters] }),
         setPage: (pageId) => post({ type: 'ds:set-page', version: EMBED_PROTOCOL_VERSION, pageId }),
         refresh: () => post({ type: 'ds:refresh', version: EMBED_PROTOCOL_VERSION }),
         open: (itemId) => {

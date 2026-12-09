@@ -64,6 +64,25 @@ describe('commands before the embed listens', () => {
     expect(post).toHaveBeenLastCalledWith({ type: 'ds:set-page', version: 1, pageId: 'p2' }, BASE)
   })
 
+  it('setFilters (0.11.0) waits like the others, the last one going out, and goes straight out once the embed listens', () => {
+    const { ref, post, cw } = renderFrame()
+    const heard = [{ fieldId: 'region', operator: 'in', value: ['West'], extra: 1 }]
+    act(() => {
+      ref.current!.setFilters([{ fieldId: 'region', operator: 'eq', value: 'East' }])
+      ref.current!.setFilters([{ fieldId: 'ordered', operator: 'between', relative: 'last_7_days' }, { fieldId: 'size', operator: 'between', value: [1, 9] }])
+    })
+    expect(post).not.toHaveBeenCalled()
+    speaks(cw)
+    expect(post.mock.calls.map((c) => c[0])).toEqual([
+      { type: 'ds:set-filters', version: 1, filters: [{ fieldId: 'ordered', operator: 'between', relative: 'last_7_days' }, { fieldId: 'size', operator: 'between', value: [1, 9] }] },
+    ])
+    // The filters onFilterChange gave are taken as they are; an empty list clears them.
+    act(() => ref.current!.setFilters(heard))
+    expect(post).toHaveBeenLastCalledWith({ type: 'ds:set-filters', version: 1, filters: heard }, BASE)
+    act(() => ref.current!.setFilters([]))
+    expect(post).toHaveBeenLastCalledWith({ type: 'ds:set-filters', version: 1, filters: [] }, BASE)
+  })
+
   it('a message from another origin or window does not count as the embed speaking', () => {
     const { ref, post, cw } = renderFrame()
     act(() => ref.current!.refresh())

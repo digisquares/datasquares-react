@@ -187,6 +187,7 @@ describe('useDataSquaresEmbed()', () => {
             {p.name}
           </button>
         ))}
+        <button onClick={() => embed.setFilters([{ fieldId: 'region', operator: 'eq', value: 'East' }])}>East only</button>
       </div>
     )
   }
@@ -209,6 +210,8 @@ describe('useDataSquaresEmbed()', () => {
 
     embed.filterChange([{ fieldId: 'region', operator: 'eq', value: 'West' }])
     expect(screen.getByTestId('filters').textContent).toBe('1')
+    fireEvent.click(screen.getByText('East only'))
+    expect(embed.commands).toContainEqual({ type: 'ds:set-filters', version: 1, filters: [{ fieldId: 'region', operator: 'eq', value: 'East' }] })
     embed.pointClick('card-1', 'West')
     expect(onPointClick).toHaveBeenCalledWith({ cardId: 'card-1', value: 'West' })
 

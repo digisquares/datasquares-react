@@ -36,6 +36,7 @@ import {
   type ChatMode,
   type ChatView,
   type EmbedFilter,
+  type EmbedFilterInput,
   type EmbedInMessage,
   type EmbedMenuItem,
   type EmbedOutMessage,
@@ -67,7 +68,7 @@ import {
   type ChatPlaceBefore,
 } from './chat-views.js'
 
-export type { ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatLayout, ChatMode, ChatTable, ChatView, EmbedFilter, EmbedMenuItem, EmbedState } from './protocol.js'
+export type { ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatLayout, ChatMode, ChatTable, ChatView, EmbedFilter, EmbedFilterInput, EmbedFilterValue, EmbedMenuItem, EmbedRelativePeriod, EmbedState } from './protocol.js'
 export type { EmbedError, EmbedStatus } from './frame-channel.js'
 export type { ChatDock } from './chat-views.js'
 export type { ChatTexts } from './chat-host.js'
@@ -1429,7 +1430,7 @@ export class DataSquaresChatElement extends FrameElement {
 // ─── <datasquares-embed> ────────────────────────────────────────────────────────────────────────────────────────────
 
 const EMBED_URL_ATTRIBUTES = ['base-url', 'share-token', 'content-id', 'theme', 'toolbar', 'primary-color', 'logo-url', 'page', 'tabs', 'background', 'font', 'padding', 'item', 'menu', 'params']
-const EMBED_LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-page', 'ds:open'])
+const EMBED_LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-filters', 'ds:set-page', 'ds:open'])
 const STATE_TIMEOUT_MS = 5_000
 
 const boolAttr = (v: string | null): boolean | undefined => (v === null ? undefined : v !== 'false')
@@ -1439,7 +1440,7 @@ const boolAttr = (v: string | null): boolean | undefined => (v === null ? undefi
  * person, `token-url` (or a `getToken` property); for a share link, `share-token` and `content-id`; `theme`, `toolbar`,
  * `primary-color`, `logo-url`, `page`, `tabs`, `background`, `font`, `padding`, `item`, `menu`, `params` (JSON),
  * `height` (default 600), `auto-height` (grow to the content), `load-timeout`, `frame-title`. Methods: `setParams`,
- * `setPage`, `open`, `refresh`, `getState`, `reload`. Events: `ds-ready`, `ds-item-change`, `ds-page-change`,
+ * `setFilters`, `setPage`, `open`, `refresh`, `getState`, `reload`. Events: `ds-ready`, `ds-item-change`, `ds-page-change`,
  * `ds-point-click`, `ds-filter-change`, `ds-resize`, `ds-error`, `ds-status-change`.
  */
 export class DataSquaresEmbedElement extends FrameElement {
@@ -1484,6 +1485,11 @@ export class DataSquaresEmbedElement extends FrameElement {
   /** Override dashboard parameter values (merged over the address's). */
   setParams(params: Record<string, unknown>): void {
     this.post({ type: 'ds:set-params', version: EMBED_PROTOCOL_VERSION, params })
+  }
+
+  /** Set the dashboard's filters, replacing what a click or a filter card chose; `[]` clears them. */
+  setFilters(filters: ReadonlyArray<EmbedFilterInput | EmbedFilter>): void {
+    this.post({ type: 'ds:set-filters', version: EMBED_PROTOCOL_VERSION, filters: [...filters] })
   }
 
   /** Show another dashboard page. */

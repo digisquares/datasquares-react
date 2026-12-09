@@ -14,7 +14,7 @@
  */
 import { useCallback, useMemo, useRef, useState, type RefObject } from 'react'
 import type { DataSquaresEmbedHandle, DataSquaresEmbedProps, EmbedError, EmbedStatus } from './DataSquaresEmbed.js'
-import type { EmbedContentType, EmbedFilter, EmbedMenuItem, EmbedState } from './protocol.js'
+import type { EmbedContentType, EmbedFilter, EmbedFilterInput, EmbedMenuItem, EmbedState } from './protocol.js'
 
 type HookCallbacks = Pick<DataSquaresEmbedProps, 'onReady' | 'onItemChange' | 'onError' | 'onStatusChange' | 'onPageChange' | 'onPointClick' | 'onFilterChange'>
 
@@ -41,6 +41,8 @@ export interface UseDataSquaresEmbed {
   /** The current cross-filters. */
   filters: EmbedFilter[]
   setParams: (params: Record<string, unknown>) => void
+  /** Set the dashboard's filters (`[]` clears them); `filters` follows once the embed has them in force. */
+  setFilters: (filters: ReadonlyArray<EmbedFilterInput | EmbedFilter>) => void
   setPage: (pageId: string) => void
   refresh: () => void
   /** A menu token: open another item of the menu. */
@@ -62,7 +64,7 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
   const [item, setItem] = useState<EmbedMenuItem | null>(null)
   const [pages, setPages] = useState<Array<{ id: string; name: string }>>([])
   const [pageId, setPageId] = useState<string | null>(null)
-  const [filters, setFilters] = useState<EmbedFilter[]>([])
+  const [filters, setFiltersInForce] = useState<EmbedFilter[]>([])
 
   const bind = useMemo<DataSquaresEmbedBinding>(
     () => ({
@@ -77,7 +79,7 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
           setItem(null)
           setPages([])
           setPageId(null)
-          setFilters([])
+          setFiltersInForce([])
         }
         callbacksRef.current.onStatusChange?.(next)
       },
@@ -110,7 +112,7 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
         callbacksRef.current.onPageChange?.(id)
       },
       onFilterChange: (next) => {
-        setFilters(next)
+        setFiltersInForce(next)
         callbacksRef.current.onFilterChange?.(next)
       },
       onPointClick: (event) => callbacksRef.current.onPointClick?.(event),
@@ -119,6 +121,7 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
   )
 
   const setParams = useCallback((p: Record<string, unknown>) => ref.current?.setParams(p), [])
+  const setFilters = useCallback((f: ReadonlyArray<EmbedFilterInput | EmbedFilter>) => ref.current?.setFilters(f), [])
   const setPage = useCallback((id: string) => ref.current?.setPage(id), [])
   const refresh = useCallback(() => ref.current?.refresh(), [])
   const open = useCallback((itemId: string) => ref.current?.open(itemId), [])
@@ -132,5 +135,5 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
     [],
   )
 
-  return { bind, status, error, contentType, items, item, pages, pageId, filters, setParams, setPage, refresh, open, reload, requestFullscreen, getState }
+  return { bind, status, error, contentType, items, item, pages, pageId, filters, setParams, setFilters, setPage, refresh, open, reload, requestFullscreen, getState }
 }

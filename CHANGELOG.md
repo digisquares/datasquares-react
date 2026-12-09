@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0
+
+### Added
+
+- **Set a dashboard's filters from your page.** `setFilters(filters)` on the
+  `DataSquaresEmbed` handle, on `useDataSquaresEmbed()` and on
+  `<datasquares-embed>` sets the filters a click on a chart or a filter card
+  would, replacing those; `setFilters([])` clears them. A filter is a field id
+  (as `onFilterChange` gives it) with an operator and its value (`eq`, `neq`,
+  `gt`, `gte`, `lt`, `lte`, `like`, `contains`, `starts_with`, `ends_with`
+  with one value; `in` and `not_in` with 1 to 1,000; `between` with two), or a
+  quick period on a date field (`{ fieldId, operator: 'between', relative:
+  'last_7_days' }`), typed as `EmbedFilterInput`; the filters `onFilterChange`
+  gave you are taken as they are. At most 50; a list with a filter the embed
+  cannot take is ignored whole. The dashboard's own filters stay, and the
+  person's access holds whatever is asked. `onFilterChange` (and the hook's
+  `filters`) then hears the filters in force, unless nothing changed, so a
+  page that sets filters from its own `onFilterChange` does not loop. Like
+  `setParams`, a call before the embed listens waits, the last one going out.
+  It needs the DataSquares embed page of 9 Dec 2026 or later; an earlier one
+  ignores it.
+
 ## 0.10.0
 
 ### Added

@@ -23,6 +23,24 @@ export interface EmbedFilter {
   [key: string]: unknown
 }
 
+/** A quick period a date filter takes: its bounds move with the calendar. */
+export type EmbedRelativePeriod =
+  | 'today' | 'yesterday' | 'last_7_days' | 'last_30_days' | 'last_90_days' | 'this_month' | 'last_month'
+  | 'this_quarter' | 'last_quarter' | 'this_year' | 'last_year' | 'ytd' | 'last_12_months'
+
+/** One value of a filter you set: text (up to 500 characters), a finite number, or true or false. */
+export type EmbedFilterValue = string | number | boolean
+
+/**
+ * A filter you set with `setFilters`: a field (its id, as `onFilterChange` gives it) and an operator with its value, or
+ * a quick period on a date field. At most 50 in one call; the embed ignores a list with a filter it cannot take, whole.
+ */
+export type EmbedFilterInput =
+  | { fieldId: string; operator: 'eq' | 'neq' | 'gt' | 'gte' | 'lt' | 'lte' | 'like' | 'contains' | 'starts_with' | 'ends_with'; value: EmbedFilterValue }
+  | { fieldId: string; operator: 'in' | 'not_in'; value: EmbedFilterValue[] }
+  | { fieldId: string; operator: 'between'; value: [EmbedFilterValue, EmbedFilterValue] }
+  | { fieldId: string; operator: 'between'; relative: EmbedRelativePeriod }
+
 /** What an embed shows: a dashboard, a report, or a presentation (in present mode). */
 export type EmbedContentType = 'dashboard' | 'report' | 'presentation'
 
@@ -376,6 +394,17 @@ export interface SetParamsCommand {
   params: Record<string, unknown>
 }
 
+/**
+ * Set the dashboard's filters (0.11.0; an embed page from before ignores it): they replace what a click or a filter
+ * card chose, and `[]` clears them. The dashboard's own filters stay, and the person's access holds whatever is asked.
+ * The embed then says `ds:filter-change`, unless nothing changed.
+ */
+export interface SetFiltersCommand {
+  type: 'ds:set-filters'
+  version: typeof EMBED_PROTOCOL_VERSION
+  filters: Array<EmbedFilterInput | EmbedFilter>
+}
+
 export interface SetPageCommand {
   type: 'ds:set-page'
   version: typeof EMBED_PROTOCOL_VERSION
@@ -500,6 +529,7 @@ export type EmbedInMessage =
   | SetTextsCommand
   | SetThemeCommand
   | SetParamsCommand
+  | SetFiltersCommand
   | SetPageCommand
   | RefreshCommand
   | GetStateCommand
