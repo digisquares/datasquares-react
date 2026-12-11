@@ -437,8 +437,8 @@ function dockTarget(top: ChatDockTop | undefined): DockTopSource {
 
 /** Commands of these kinds replace a waiting one of the same kind. */
 const LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-mode', 'ds:open-conversation', 'ds:new-conversation', 'ds:set-context', 'ds:set-texts'])
-/** What the page needs to draw itself, sent again when it loads itself again (0.8). */
-const CHAT_RESEND: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-mode', 'ds:set-context', 'ds:set-texts'])
+/** What the page needs to draw itself, sent again when it loads itself again (0.8); 0.12: the conversation it showed. */
+const CHAT_RESEND: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-mode', 'ds:set-context', 'ds:set-texts', 'ds:open-conversation'])
 
 /** A context within the chat's bounds: what is past them is left out (and, in development, said). */
 function boundedContext(c: ChatContext | null, warn: (text: string) => void): ChatContext | null {

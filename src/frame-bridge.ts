@@ -13,6 +13,7 @@
  *  - 0.8: the page in the frame may load itself again (after a deploy, a chunk it cannot fetch makes it reload): a
  *    second `ds:ready` on the same page, or a second load of the frame, is a new page. The last command of each kind in
  *    `resend` (what the page must know to draw itself: its place, the host's words, the context) is sent to it again.
+ *    0.12: with `ds:open-conversation` among them, the conversation the chat last showed is opened again too.
  *  - `ds:token-request` is answered with `getToken()`'s token (ds:token), at the exact origin; `ds:error` is an error;
  *    `ds:ready` is `ready`. Every message, these included, then reaches `onMessage`.
  */
@@ -20,7 +21,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { EMBED_PROTOCOL_VERSION, MAX_EMBED_TOKEN_CHARS, isEmbedOutMessage, type EmbedInMessage, type EmbedOutMessage } from './protocol.js'
 import { DEV } from './dev.js'
 
-import { DEFAULT_LOAD_TIMEOUT_MS, TokenShapeError, embedErrorOf, type EmbedError, type EmbedHostErrorKind, type EmbedStatus } from './frame-channel.js'
+import { DEFAULT_LOAD_TIMEOUT_MS, TokenShapeError, embedErrorOf, keepConversation, type EmbedError, type EmbedHostErrorKind, type EmbedStatus } from './frame-channel.js'
 
 export { DEFAULT_LOAD_TIMEOUT_MS }
 export type { EmbedError, EmbedHostErrorKind, EmbedStatus }
@@ -181,6 +182,7 @@ export function useFrameBridge(o: FrameBridgeOptions) {
       }
 
       const msg = event.data
+      if (msg.type === 'ds:conversation-change') keepConversation(keptRef.current, opts.current.resend, msg.conversationId)
       switch (msg.type) {
         case 'ds:ready':
           // The page loaded itself again (it said ready before, or the frame loaded twice): it knows nothing of the host.
@@ -234,6 +236,7 @@ export function useFrameBridge(o: FrameBridgeOptions) {
   const post = useCallback(
     (msg: EmbedInMessage) => {
       if (opts.current.resend?.has(msg.type)) keptRef.current.set(msg.type, msg)
+      if (msg.type === 'ds:new-conversation') keepConversation(keptRef.current, opts.current.resend, null)
       if (liveRef.current) {
         send(msg)
         return

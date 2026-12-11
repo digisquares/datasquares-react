@@ -84,6 +84,30 @@ describe('<DataSquaresChat>: the page loads itself again', () => {
     sim.ready()
     expect(sim.mode).toMatchObject({ mode: 'panel', place: 'docked', closable: true })
   })
+
+  it('0.12: the reloaded page opens the conversation the chat last showed; after a new conversation, none', () => {
+    render(<Host />)
+    const sim = simulateChat(document.querySelector('iframe')!)
+    sim.ready()
+    sim.conversationChange('c0ffee00-2a4c-4e0b-9f53-6f4c3b9a1e03')
+    sim.commands.splice(0)
+    sim.ready()
+    expect(sim.commands.filter((c) => c.type === 'ds:open-conversation')).toEqual([
+      { type: 'ds:open-conversation', version: 1, conversationId: 'c0ffee00-2a4c-4e0b-9f53-6f4c3b9a1e03' },
+    ])
+    // The chat shows no conversation (New conversation in it): a reload opens none.
+    sim.conversationChange(null)
+    sim.commands.splice(0)
+    sim.ready()
+    expect(kinds(sim.commands)).not.toContain('ds:open-conversation')
+  })
+
+  it('0.12: the first ready opens no conversation of its own', () => {
+    render(<Host />)
+    const sim = simulateChat(document.querySelector('iframe')!)
+    sim.ready()
+    expect(kinds(sim.commands)).not.toContain('ds:open-conversation')
+  })
 })
 
 describe('<datasquares-chat>: the page loads itself again', () => {
@@ -114,5 +138,23 @@ describe('<datasquares-chat>: the page loads itself again', () => {
     const sim = simulateChat(el.shadowRoot!.querySelector('iframe')!)
     sim.ready()
     expect(kinds(sim.commands)).toEqual(['ds:set-mode'])
+  })
+
+  it('0.12: a reload opens the conversation it showed; the host\'s newConversation() forgets it', () => {
+    const el = document.createElement('datasquares-chat')
+    el.setAttribute('base-url', BASE)
+    el.setAttribute('mode', 'docked')
+    el.setAttribute('open', '')
+    document.body.append(el)
+    const sim = simulateChat(el.shadowRoot!.querySelector('iframe')!)
+    sim.ready()
+    sim.conversationChange('c0ffee00-2a4c-4e0b-9f53-6f4c3b9a1e03')
+    sim.commands.splice(0)
+    sim.ready()
+    expect(sim.commands.filter((c) => c.type === 'ds:open-conversation')).toHaveLength(1)
+    ;(el as unknown as { newConversation: () => void }).newConversation()
+    sim.commands.splice(0)
+    sim.ready()
+    expect(kinds(sim.commands)).not.toContain('ds:open-conversation')
   })
 })

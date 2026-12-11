@@ -382,7 +382,7 @@ export class DataSquaresChatElement extends FrameElement {
   ]
   protected readonly elementName = 'datasquares-chat'
   protected readonly lastWins = CHAT_LAST_WINS
-  protected readonly resend: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-mode', 'ds:set-context', 'ds:set-texts'])
+  protected readonly resend: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-mode', 'ds:set-context', 'ds:set-texts', 'ds:open-conversation'])
   private box!: HTMLDivElement
   private launcher!: HTMLButtonElement
   /** Full screen's way back: the place and layout it was entered from. */

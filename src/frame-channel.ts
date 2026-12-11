@@ -11,6 +11,8 @@
  *  - 0.8: the page in the frame may load itself again (after a deploy, a chunk it cannot fetch makes it reload): a
  *    second `ds:ready` on the same page, or a second load of the frame, is a new page. The last command of each kind in
  *    `resend` (what the page must know to draw itself: its place, the host's words, the context) is sent to it again.
+ *    0.12: with `ds:open-conversation` among them, the conversation the chat last showed (its `ds:conversation-change`)
+ *    is opened again too, so a reload keeps the person's conversation; New conversation, or a chat showing none, forgets it.
  *  - `ds:token-request` is answered with `getToken()`'s token (ds:token), at the exact origin; `ds:error` is an error;
  *    `ds:ready` is `ready`. Every message, these included, then reaches `onMessage`.
  */
@@ -47,6 +49,20 @@ export function embedErrorOf(msg: { kind: EmbedErrorKind; code?: unknown }): Emb
 export type EmbedStatus = 'loading' | 'ready' | 'error'
 
 export const DEFAULT_LOAD_TIMEOUT_MS = 15_000
+
+/**
+ * 0.12: the conversation a reloaded chat page opens again, kept as the `ds:open-conversation` to send it: the one the
+ * chat last said it shows, or none after New conversation. Only where `resend` asks for it.
+ */
+export function keepConversation(
+  kept: Map<EmbedInMessage['type'], EmbedInMessage>,
+  resend: ReadonlySet<EmbedInMessage['type']> | undefined,
+  conversationId: string | null,
+): void {
+  if (!resend?.has('ds:open-conversation')) return
+  if (conversationId) kept.set('ds:open-conversation', { type: 'ds:open-conversation', version: EMBED_PROTOCOL_VERSION, conversationId })
+  else kept.delete('ds:open-conversation')
+}
 
 export interface FrameChannelOptions {
   /** The DataSquares origin of `baseUrl`: the one origin listened to and posted to. */
@@ -153,6 +169,7 @@ export class FrameChannel {
   /** Send a command now if the frame listens, else when it first speaks. */
   post(msg: EmbedInMessage): void {
     if (this.o.resend?.has(msg.type)) this.kept.set(msg.type, msg)
+    if (msg.type === 'ds:new-conversation') keepConversation(this.kept, this.o.resend, null)
     if (this.live) {
       this.send(msg)
       return
@@ -199,6 +216,7 @@ export class FrameChannel {
       for (const msg of waiting) this.send(msg)
     }
     const msg = event.data
+    if (msg.type === 'ds:conversation-change') keepConversation(this.kept, this.o.resend, msg.conversationId)
     switch (msg.type) {
       case 'ds:ready':
         // The page loaded itself again (it said ready before, or the frame loaded twice): it knows nothing of the host.

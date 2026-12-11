@@ -558,6 +558,14 @@ chat.current?.setContext({ itemId, filters })
 chat.current?.reload()
 ```
 
+**Keeping the person's conversation.** When the chat page reloads itself (after
+a DataSquares update, for example), 0.12 opens the conversation it last showed
+again, so the person carries on where they were. To keep it across your own
+page loads or when you mount the chat again, store the id `onConversationChange`
+gives you (in `sessionStorage`, say) and pass it back as `conversation`, or call
+`openConversation(id)`. `null` means the person started a new conversation:
+forget the id then.
+
 ### What the person is looking at: `context`
 
 Tell the chat which menu item the person is on, a card in focus, the filters

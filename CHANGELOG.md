@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.12.0
+
+### Changed
+
+- **A chat that reloads keeps its conversation.** When the chat page in the
+  frame loads itself again (after a DataSquares update, for example),
+  `DataSquaresChat` and `<datasquares-chat>` open the conversation it last
+  showed again, as they already send its place, your words and the context.
+  After a new conversation (the person's, or `newConversation()`) they open
+  none. To keep the conversation across your own page loads, store the id
+  `onConversationChange` gives you and pass it back as `conversation`; the
+  README says how.
+
 ## 0.11.0
 
 ### Added
