@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.13.0
+
+### Added
+
+- **The assistant's name and face where the package speaks for it.** The chat
+  page now says its assistant in `ds:ready` (`assistant`: `{ name, named,
+  face, faceUrl, badge }`, the embed app's look over its workspace's). Once it
+  has, a named assistant is named by `DataSquaresChat` and
+  `<datasquares-chat>` wherever they name the chat: the launcher says "Ask
+  Asha" and shows the assistant's picture when its face is one (the sparkle
+  when it has none, or the picture does not load), with the app's small
+  sparkle badge, the AI's mark, in its lower right corner when `badge` says
+  the face carries one, the loading and error states say "Opening Asha…",
+  "Asha could not start…", "Asha did not answer…" and "Asha isn't available
+  here.", and the frame's accessible name is "Asha chat". Like the look
+  (0.9.0), the assistant is kept per DataSquares address in this browser, and
+  per person when you pass `identity` (a fingerprint of it, never the id
+  itself), so the next opening starts with it; another `identity` drops the
+  last person's. Your words always win: `launcherLabel`, `frameTitle` and each
+  of `texts` (`launcher-label`, `frame-title` and `texts` on the element).
+  Before the chat first says it, with an assistant nobody named, and with a
+  chat page that predates it, the words are "Ask AI" and "DataSquares AI chat"
+  as before.
+- `onReady` (and `ds-ready`) hears the assistant as `assistant`, on the chat
+  and on `DataSquaresEmbed` / `<datasquares-embed>` (the name and face its Ask
+  AI shows, for a button of your own), typed as `ChatAssistant`. The test
+  stand-ins' `ready()` take it.
+
+### Changed
+
+- **`assistantFace="none"` (`assistant-face="none"`) shows the sparkle**, as
+  `'sparkle'` does: no face of its own, whatever the embed app's. An older
+  chat page showed no face at all.
+
 ## 0.12.0
 
 ### Changed

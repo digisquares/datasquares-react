@@ -130,7 +130,10 @@ export const ASSISTANT_CHARACTERS = [
   'owl', 'fox', 'cat', 'bear', 'penguin', 'bee', 'octopus', 'robot', 'sprout', 'cloud', 'sun', 'planet',
 ] as const
 export type AssistantCharacter = (typeof ASSISTANT_CHARACTERS)[number]
-/** 0.10: the assistant's face: none, DataSquares' sparkle, or one of the drawn characters. */
+/**
+ * 0.10: the assistant's face: none, DataSquares' sparkle, or one of the drawn characters. `'none'` shows the sparkle,
+ * as `'sparkle'` does (no face of its own, whatever the app's); an older chat page showed no face at all.
+ */
 export type AssistantFace = 'none' | 'sparkle' | AssistantCharacter
 
 /** A result's download: Excel or PDF. */

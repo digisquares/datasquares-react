@@ -16,6 +16,7 @@
 import * as React from 'react'
 import {
   EMBED_PROTOCOL_VERSION,
+  type ChatAssistant,
   type ChatChart,
   type ChatContext,
   type ChatCreditsLow,
@@ -56,6 +57,8 @@ export interface EmbedSimulator {
     pages?: Array<{ id: string; name: string }>
     item?: EmbedMenuItem | null
     items?: EmbedMenuItem[]
+    /** 0.13.0: the assistant its Ask AI names, as a newer embed page says it. */
+    assistant?: ChatAssistant
   }): void
   /** A menu token's embed shows another item (its own menu, or your page's `open`). */
   itemChange(item: EmbedMenuItem): void
@@ -150,6 +153,7 @@ export function simulateEmbed(target: HTMLIFrameElement | ParentNode, options: S
         pages: info.pages ?? [],
         item: info.item ?? null,
         items: info.items ?? [],
+        ...(info.assistant ? { assistant: info.assistant } : {}),
       }),
     itemChange: (item) => send({ type: 'ds:item-change', version: EMBED_PROTOCOL_VERSION, item }),
     resize: (height) => send({ type: 'ds:resize', version: EMBED_PROTOCOL_VERSION, height }),
@@ -179,8 +183,11 @@ export interface ChatSimulator {
   readonly commands: EmbedInMessage[]
   /** The tokens the component answered token requests with, oldest first. */
   readonly tokens: string[]
-  /** The chat is ready to answer; with a menu token, pass the menu it asks about; `look` as a 0.9.0 chat page says it. */
-  ready(info?: { items?: EmbedMenuItem[]; look?: { dark: boolean; background?: string; text?: string; mutedText?: string; primary?: string } }): void
+  /**
+   * The chat is ready to answer; with a menu token, pass the menu it asks about; `look` as a 0.9.0 chat page says it,
+   * `assistant` (its name and face) as a 0.13.0 one does.
+   */
+  ready(info?: { items?: EmbedMenuItem[]; look?: { dark: boolean; background?: string; text?: string; mutedText?: string; primary?: string }; assistant?: ChatAssistant }): void
   /**
    * An answer is finished (with the follow-ups it offers, its number in the conversation, the charts and tables it
    * showed, with their formats, and `creditsLow` when the organization is running low on AI credits).
@@ -233,7 +240,7 @@ export function simulateChat(target: HTMLIFrameElement | ParentNode, options: Om
     commands: embed.commands,
     tokens: embed.tokens,
     ready: (info = {}) =>
-      embed.send({ type: 'ds:ready', version: v, contentType: 'chat', pages: [], item: null, items: info.items ?? [], ...(info.look ? { look: info.look } : {}) }),
+      embed.send({ type: 'ds:ready', version: v, contentType: 'chat', pages: [], item: null, items: info.items ?? [], ...(info.look ? { look: info.look } : {}), ...(info.assistant ? { assistant: info.assistant } : {}) }),
     answer: (a) =>
       embed.send({
         type: 'ds:chat-answer',

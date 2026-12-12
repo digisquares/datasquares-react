@@ -81,6 +81,38 @@ export interface EmbedReadyMessage {
    * (`dark`, and its `background`, `text`, `mutedText` and `primary` colours). Absent from a page before 0.9.0.
    */
   look?: { dark: boolean; background?: string; text?: string; mutedText?: string; primary?: string }
+  /**
+   * 0.13.0: the assistant as the page shows it (the embed app's look over its workspace's): its name, whether it was
+   * named (unnamed: the words stay "Ask AI"), its face, and the face's picture as an absolute address when the face is
+   * a picture. Absent from a page before it; read leniently (chatAssistantOf), never costing the message.
+   */
+  assistant?: ChatAssistant
+}
+
+/**
+ * 0.13.0: the assistant's face as the chat draws it: DataSquares' sparkle, one of the drawn characters, a letter on a
+ * colour, or the workspace's picture (its address is `faceUrl`). A kind this package does not know reads as the sparkle.
+ */
+export type ChatAssistantFace =
+  | { kind: 'sparkle' }
+  | { kind: 'character'; character: string }
+  | { kind: 'letter'; letter: string; color: string }
+  | { kind: 'picture' }
+
+/** 0.13.0: the assistant, as the chat page says it in `ds:ready` (`onReady` gives it). */
+export interface ChatAssistant {
+  /** The name it shows (its own, else "DataSquares AI"). */
+  name: string
+  /** It was named (by the workspace's admin or the embed app's look): the package's words say its name. */
+  named: boolean
+  /** The face's picture (an absolute http(s) address) when the face is a picture; else null. */
+  faceUrl: string | null
+  face: ChatAssistantFace
+  /**
+   * The face carries a small sparkle badge, the AI's mark (the app's switch, on a face that is not the sparkle). Kept
+   * only when true; the launcher draws it on the face's picture.
+   */
+  badge?: boolean
 }
 
 /** Another item of the menu is shown: picked in the embed's own menu, or opened by the host. */

@@ -332,7 +332,7 @@ replace the hook's.
 
 | Prop | Fires when |
 |---|---|
-| `onReady` | the embed authorized and rendered: `contentType` (`dashboard`, `report`, `presentation`, or `menu` while the embed's gallery shows), `pages` (a dashboard's; none for a report or a presentation), and with a menu token `items` (the person's menu) and `item` (the one shown) |
+| `onReady` | the embed authorized and rendered: `contentType` (`dashboard`, `report`, `presentation`, or `menu` while the embed's gallery shows), `pages` (a dashboard's; none for a report or a presentation), and with a menu token `items` (the person's menu) and `item` (the one shown); 0.13.0: `assistant`, the name and face its Ask AI shows (`{ name, named, face, faceUrl, badge? }`), for a button of your own, from an embed page that says it |
 | `onItemChange` | a menu token: another item of the menu is shown (picked in the embed's menu, or opened with `open`) |
 | `onError` | it could not render — `invalid`, `forbidden`, `network`, `password-required`, `expired` (a session ended with no new token) — or it never spoke: `timeout`, with a `cause` naming the likely reasons — or your `getToken` failed: then `kind` is `invalid` and `cause` is what it threw (or a `TypeError` for an empty or over-long token). `code`, when the embed gives one, is the server's reason (`EMBED_TENANT_MISMATCH`, `EMBED_ATTRIBUTES_REFUSED`, …), for your logs and support |
 | `onStatusChange` | the status changed: `loading` (it starts so), `ready`, `error` |
@@ -488,6 +488,20 @@ function Analyst() {
   words (`loading`, `error`, `timeout`, `forbidden`, `expired`, `tryAgain`,
   `close`); `loadingFallback` and `errorFallback` replace the states, and
   `null` shows none.
+- **The assistant's name and face (0.13.0).** Once the chat has said its
+  assistant (`ds:ready`, from a DataSquares chat page that says it), a named
+  one is named wherever the package speaks for it: the launcher says "Ask
+  Asha" and shows the assistant's picture when its face is one (else the
+  sparkle), with the app's small sparkle badge when `badge` says the face
+  carries one, the loading and error states say "Opening Asha…" and "Asha
+  could not start…", and the frame's accessible name is "Asha chat". Like the
+  look, the assistant is kept per DataSquares address in this browser, and per
+  person when you pass `identity` (a fingerprint of it, never the id itself);
+  another `identity` drops the last person's. The next opening starts with it;
+  before the first, and with an assistant nobody named, the words are "Ask AI"
+  as before. Your words always win: `launcherLabel`, `frameTitle` and each of
+  `texts`. `onReady` hears it as `assistant` (`{ name, named, face, faceUrl,
+  badge? }`).
 - **Your words on a limit.** `texts.creditsUsedUp`, `texts.personBudgetReached`
   and `texts.rateLimited` are shown by the chat itself under its own sentence
   when the organization's credits, the person's monthly credits or the hourly
@@ -528,14 +542,14 @@ and there is no switch.
 | `title`, `greeting`, `placeholder` | The chat's heading (default "Ask AI"), what it says before the first question, the question field's placeholder. |
 | `suggestions` | Up to four questions to start with (default: questions about the menu's first items). |
 | `conversation` | One of the person's earlier conversations to open first (its id, from `onConversationChange`). |
-| `assistantName`, `assistantFace` | 0.10: the assistant's name (24 characters at most) and face over its answers, on the empty chat and in the question box, in place of the embed app's: `'none'`, `'sparkle'` or one of the drawn characters (`ASSISTANT_CHARACTERS`: owl, fox, cat, bear, penguin, bee, octopus, robot, sprout, cloud, sun, planet). Every face but the sparkle carries a small sparkle, which marks the AI. A name or face the chat cannot show leaves the app's. |
+| `assistantName`, `assistantFace` | 0.10: the assistant's name (24 characters at most) and face over its answers, on the empty chat and in the question box, in place of the embed app's: `'none'`, `'sparkle'` or one of the drawn characters (`ASSISTANT_CHARACTERS`: owl, fox, cat, bear, penguin, bee, octopus, robot, sprout, cloud, sun, planet). `'none'` now means the sparkle, as `'sparkle'` does: no face of its own, whatever the app's (an older chat page showed no face at all). Every face but the sparkle carries a small sparkle, which marks the AI. A name or face the chat cannot show leaves the app's. |
 | `context` | What the person is looking at in your page; each question carries it (below). |
 | `theme`, `primaryColor`, `logoUrl`, `background`, `font` | The look, as on the embed; each wins over the app's. The *Powered by DataSquares* credit always shows. |
 | `loadTimeoutMs`, `loadingFallback`, `errorFallback`, `frameTitle`, `zIndex` | As on the embed. |
 
 | Event | Fires when |
 |---|---|
-| `onReady` | the chat can answer; with a menu token, `items` is the menu it asks about |
+| `onReady` | the chat can answer; with a menu token, `items` is the menu it asks about; 0.13.0: `assistant`, its name and face (`{ name, named, face, faceUrl, badge? }`), from a chat page that says it |
 | `onAnswer` | an answer is finished: `{ question, answer, conversationId, blocked, followUps, answerIndex, charts?, tables?, creditsLow? }` (`blocked`: it was withheld; `followUps`: the questions it offers next; `answerIndex`: its number in the conversation; `charts` and `tables`: what it showed, as data, [below](#what-an-answer-showed-charts-and-tables); `creditsLow`: the person's organization is running low on AI credits, [below](#ai-credits-running-low-and-used-up)) |
 | `onFeedback` | the person rated an answer: `{ conversationId, answerIndex, rating, reason, note }` (`rating`: `up` or `down`; `reason` for a `down`; `note`: what they typed, which only you get) |
 | `onSaved` | the person added a chart or a table of an answer to a dashboard of theirs: `{ conversationId, answerIndex, title, dashboardId, dashboardName }`. Only in a chat for people of your own company, where the embed app allows it; a customer's chat and the standalone analyst never offer it |

@@ -31,6 +31,7 @@ import {
   chatViewOf,
   chatViewsOf,
   isChatView,
+  type ChatAssistant,
   type ChatContext,
   type ChatLayout,
   type ChatMode,
@@ -45,6 +46,7 @@ import {
 import { buildChatUrl, buildEmbedUrl, buildSessionEmbedUrl, chatDownloadsOf, chatDownloadsProblem, type AssistantFace, type ChatDownload, embedOrigin, type EmbedFont, type EmbedMenuLayout } from './urls.js'
 import { DEFAULT_LOAD_TIMEOUT_MS, FrameChannel, TokenShapeError, type EmbedError, type EmbedStatus } from './frame-channel.js'
 import { DEFAULT_TEXTS, STATE_CLOSE, boundedTexts, errorText, inertBeside, keyboardIsOurs, lockPageScroll, whenIdle, setTextsCommand, textsOf, type ChatTexts } from './chat-host.js'
+import { chatAssistantOf, faceBadgeSize, forgetChatAssistant, frameTitleOf, launcherLabelOf, launcherPictureOf, recallChatAssistant, rememberChatAssistant, textsWithAssistant } from './chat-assistant.js'
 import { contrastProblem, frameLookOf, hostIsDark, hostThemeStart, mergeTokens, readHostTheme, recallFrameLook, rememberFrameLook, setThemeCommand, tokensFor, watchHostTheme, type ChatThemeSetting, type ChatThemeTokens, type FrameLook } from './chat-theme.js'
 import {
   DEFAULT_DOCK_WIDTH,
@@ -68,7 +70,7 @@ import {
   type ChatPlaceBefore,
 } from './chat-views.js'
 
-export type { ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatLayout, ChatMode, ChatTable, ChatView, EmbedFilter, EmbedFilterInput, EmbedFilterValue, EmbedMenuItem, EmbedRelativePeriod, EmbedState } from './protocol.js'
+export type { ChatAssistant, ChatAssistantFace, ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatLayout, ChatMode, ChatTable, ChatView, EmbedFilter, EmbedFilterInput, EmbedFilterValue, EmbedMenuItem, EmbedRelativePeriod, EmbedState } from './protocol.js'
 export type { EmbedError, EmbedStatus } from './frame-channel.js'
 export type { ChatDock } from './chat-views.js'
 export type { ChatTexts } from './chat-host.js'
@@ -344,7 +346,9 @@ const placeOf = (m: string | null): ChatPlaceBefore['mode'] => (m === 'inline' |
  * `setMode`, `setView`, `setOpen`, `setContext`, `reload`. Events: `ds-ready`, `ds-answer`, `ds-feedback`, `ds-saved`,
  * `ds-follow-up`, `ds-conversation-change`, `ds-limit`, `ds-mode-change`, `ds-layout-change` and `ds-view-change`
  * (cancelable when the person switched in the chat: the switch is undone), `ds-dock-change`, `ds-open-change`, `ds-error`,
- * `ds-status-change`.
+ * `ds-status-change`. 0.13.0: once the chat has said a named assistant, the launcher, the loading and error states and
+ * the frame's name say its name ("Ask Asha"), and the launcher shows its picture; `launcher-label`, `frame-title` and
+ * `texts` always win.
  */
 export class DataSquaresChatElement extends FrameElement {
   protected override get untilReady(): boolean {
@@ -419,6 +423,23 @@ export class DataSquaresChatElement extends FrameElement {
   private ownTokens: ChatThemeSetting | null = null
   /** 0.9.0: the chat's look as its page last said it (undefined: not read from storage yet). */
   private frameLook: FrameLook | null | undefined = undefined
+
+  /** 0.13.0: the assistant as its page last said it (undefined: not read from storage yet). */
+  private said: ChatAssistant | null | undefined = undefined
+  /** A launcher picture that did not load: the sparkle instead. */
+  private failedPicture: string | null = null
+
+  /** 0.13.0: the assistant the launcher, the states and the frame's name say: its page's last word. */
+  private assistantNow(): ChatAssistant | null {
+    if (this.said === undefined) {
+      try {
+        this.said = recallChatAssistant(embedOrigin(this.baseUrl), this.getAttribute('identity'))
+      } catch {
+        this.said = null
+      }
+    }
+    return this.said
+  }
 
   /** With no `theme` attribute, the chat's own look for the loading and error states. */
   private ownLook(): FrameLook | null {
@@ -614,7 +635,7 @@ export class DataSquaresChatElement extends FrameElement {
   }
 
   protected defaultFrameTitle(): string {
-    return 'DataSquares AI chat'
+    return frameTitleOf(this.assistantNow())
   }
 
   connectedCallback(): void {
@@ -679,6 +700,19 @@ export class DataSquaresChatElement extends FrameElement {
   attributeChangedCallback(name: string, before: string | null, after: string | null): void {
     // Before connectedCallback (an element upgraded after its markup was parsed hears each attribute first):
     // connectedCallback reads them all, and opens a chat that starts open with the place it names.
+    // 0.13.0: another address or person: the kept assistant is read again (the last person's is dropped).
+    if ((name === 'base-url' || name === 'identity') && before !== after && this.said !== undefined) {
+      if (name === 'identity') {
+        try {
+          forgetChatAssistant(embedOrigin(this.baseUrl), before)
+        } catch {
+          // No address: nothing was kept under it.
+        }
+      }
+      this.said = undefined
+      this.failedPicture = null
+      if (this.iframe && this.getAttribute('frame-title') === null) this.iframe.title = this.defaultFrameTitle()
+    }
     if (!this.isConnected || !this.started || before === after || this.applying) return
     if (name === 'view') {
       if (isChatView(after)) this.goTo(CHAT_VIEWS[after], false)
@@ -703,6 +737,7 @@ export class DataSquaresChatElement extends FrameElement {
     }
     if (name === 'identity') {
       // Another person, or another sign-in: the chat starts from nothing, with a new token.
+      this.draw()
       this.reload()
       return
     }
@@ -991,7 +1026,18 @@ export class DataSquaresChatElement extends FrameElement {
             // No origin to keep it under: kept for this element only.
           }
         }
-        if (msg.contentType === 'chat') this.emit('ds-ready', { items: msg.items ?? [] })
+        const said = chatAssistantOf(msg.assistant)
+        if (said) {
+          this.said = said
+          try {
+            rememberChatAssistant(embedOrigin(this.baseUrl), said, this.getAttribute('identity'))
+          } catch {
+            // As the look: kept for this element only.
+          }
+          if (this.iframe && this.getAttribute('frame-title') === null) this.iframe.title = this.defaultFrameTitle()
+          this.draw()
+        }
+        if (msg.contentType === 'chat') this.emit('ds-ready', { items: msg.items ?? [], ...(said ? { assistant: said } : {}) })
         break
       }
       case 'ds:chat-answer': {
@@ -1090,8 +1136,40 @@ export class DataSquaresChatElement extends FrameElement {
     this.launcher.style.pointerEvents = 'auto'
     this.launcher.style.left = side === 'left' ? '20px' : ''
     this.launcher.style.right = side === 'right' ? '20px' : ''
-    this.launcher.innerHTML = SPARKLE
-    this.launcher.append(document.createTextNode(this.getAttribute('launcher-label') ?? 'Ask AI'))
+    // 0.13.0: the assistant's picture and name, once the chat has said them; your launcher-label wins.
+    const assistant = this.assistantNow()
+    const picture = launcherPictureOf(assistant)
+    if (picture && picture !== this.failedPicture) {
+      const holder = document.createElement('span')
+      holder.style.cssText = 'position:relative;display:inline-grid;flex:none;width:20px;height:20px'
+      const img = document.createElement('img')
+      img.alt = ''
+      img.width = 20
+      img.height = 20
+      img.setAttribute('part', 'launcher-face')
+      img.style.cssText = 'display:block;width:20px;height:20px;border-radius:50%;object-fit:cover'
+      img.addEventListener('error', () => {
+        this.failedPicture = picture
+        this.draw()
+      })
+      img.src = picture
+      holder.append(img)
+      // The app's sparkle badge on it, when the chat says its face carries one.
+      if (assistant?.badge) {
+        const b = faceBadgeSize(20)
+        const badge = document.createElement('span')
+        badge.setAttribute('part', 'launcher-badge')
+        badge.style.cssText =
+          `position:absolute;right:${b.out}px;bottom:${b.out}px;display:grid;place-items:center;width:${b.size}px;height:${b.size}px;` +
+          `border-radius:50%;background:${inkOn(launcherColour)};color:${launcherColour};box-shadow:0 0 0 1.5px ${launcherColour}`
+        badge.innerHTML = SPARKLE.replace('width="16" height="16"', `width="${b.icon}" height="${b.icon}"`)
+        holder.append(badge)
+      }
+      this.launcher.replaceChildren(holder)
+    } else {
+      this.launcher.innerHTML = SPARKLE
+    }
+    this.launcher.append(document.createTextNode(this.getAttribute('launcher-label') ?? launcherLabelOf(assistant)))
 
     // The box, by mode.
     const narrow = this.narrow?.matches === true
@@ -1304,7 +1382,7 @@ export class DataSquaresChatElement extends FrameElement {
       this.stateBox = null
       return
     }
-    const texts = this.texts
+    const texts = textsWithAssistant(this.texts, this.assistantNow())
     const own = this.ownLook()
     const dark = own ? own.dark : this.themeDark()
     const tokens = this.themeTokensNow()
@@ -1559,10 +1637,12 @@ export class DataSquaresEmbedElement extends FrameElement {
 
   private onMessage = (msg: EmbedOutMessage) => {
     switch (msg.type) {
-      case 'ds:ready':
+      case 'ds:ready': {
         if (msg.contentType === 'chat') return
-        this.emit('ds-ready', { contentType: msg.contentType, pages: msg.pages, item: msg.item ?? null, items: msg.items ?? [] })
+        const assistant = chatAssistantOf(msg.assistant)
+        this.emit('ds-ready', { contentType: msg.contentType, pages: msg.pages, item: msg.item ?? null, items: msg.items ?? [], ...(assistant ? { assistant } : {}) })
         break
+      }
       case 'ds:item-change':
         this.emit('ds-item-change', { item: msg.item })
         break

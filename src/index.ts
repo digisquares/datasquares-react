@@ -25,6 +25,8 @@ export {
 } from './protocol.js'
 export type {
   AskCommand,
+  ChatAssistant,
+  ChatAssistantFace,
   ChatChart,
   ChatColumnFormat,
   ChatContext,

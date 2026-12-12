@@ -61,6 +61,7 @@
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   EMBED_PROTOCOL_VERSION,
+  type ChatAssistant,
   type EmbedContentType,
   type EmbedFilter,
   type EmbedFilterInput,
@@ -69,6 +70,7 @@ import {
   type EmbedOutMessage,
   type EmbedState,
 } from './protocol.js'
+import { chatAssistantOf } from './chat-assistant.js'
 import { buildEmbedUrl, buildSessionEmbedUrl, embedOrigin as originOf, type EmbedFont, type EmbedMenuLayout } from './urls.js'
 import { DEV, isInsecureRemote, warnOnce } from './dev.js'
 import { DEFAULT_LOAD_TIMEOUT_MS, useFrameBridge, type EmbedError, type EmbedStatus } from './frame-bridge.js'
@@ -85,6 +87,11 @@ export interface EmbedReadyInfo {
   item: EmbedMenuItem | null
   /** A menu token: the person's menu, in order; empty for a token naming one item. */
   items: EmbedMenuItem[]
+  /**
+   * 0.13.0: the assistant the embed's Ask AI names (its name, whether it was named, its face), for a button of your own
+   * that opens a `DataSquaresChat`; absent from an embed page before it.
+   */
+  assistant?: ChatAssistant
 }
 
 export interface DataSquaresEmbedProps {
@@ -294,17 +301,20 @@ export const DataSquaresEmbed = forwardRef<DataSquaresEmbedHandle, DataSquaresEm
     const onMessage = (msg: EmbedOutMessage) => {
       const cb = callbacksRef.current
       switch (msg.type) {
-        case 'ds:ready':
+        case 'ds:ready': {
           // The chat's ready (<DataSquaresChat>) is not this component's.
           if (msg.contentType === 'chat') break
           itemsRef.current = msg.items ?? []
+          const assistant = chatAssistantOf(msg.assistant)
           cb.onReady?.({
             contentType: msg.contentType,
             pages: msg.pages.map((p) => ({ id: p.id, name: p.name })),
             item: msg.item ?? null,
             items: msg.items ?? [],
+            ...(assistant ? { assistant } : {}),
           })
           break
+        }
         case 'ds:item-change':
           cb.onItemChange?.(msg.item)
           break

@@ -61,6 +61,7 @@ import {
   chatViewOf,
   chatViewsOf,
   isChatView,
+  type ChatAssistant,
   type ChatChart,
   type ChatContext,
   type ChatCreditsLow,
@@ -78,6 +79,7 @@ import { DEV, isInsecureRemote, warnOnce } from './dev.js'
 import { boundedTexts, errorText, inertBeside, keyboardIsOurs, lockPageScroll, whenIdle, setTextsCommand, type ChatTexts } from './chat-host.js'
 import { contrastProblem, frameLookOf, hostIsDark, hostThemeStart, mergeTokens, readHostTheme, recallFrameLook, rememberFrameLook, setThemeCommand, tokensFor, watchHostTheme, type ChatThemeSetting, type ChatThemeTokens, type FrameLook } from './chat-theme.js'
 import { ChatState } from './ChatState.js'
+import { chatAssistantOf, faceBadgeSize, forgetChatAssistant, frameTitleOf, launcherLabelOf, launcherPictureOf, recallChatAssistant, rememberChatAssistant, textsWithAssistant } from './chat-assistant.js'
 import { DEFAULT_LOAD_TIMEOUT_MS, useFrameBridge, type EmbedError, type EmbedStatus } from './frame-bridge.js'
 import {
   DEFAULT_DOCK_WIDTH,
@@ -114,6 +116,8 @@ export type ChatPageElement = string | Element | RefObject<Element | null> | nul
 /** What `onReady` hears: the menu the chat asks about (empty when it asks about one dashboard or report). */
 export interface ChatReadyInfo {
   items: EmbedMenuItem[]
+  /** 0.13.0: the assistant as the chat shows it (its name, whether it was named, its face); absent from a page before it. */
+  assistant?: ChatAssistant
 }
 
 /** A finished answer, as the chat kept it (`blocked`: it was withheld). */
@@ -258,7 +262,8 @@ export interface DataSquaresChatProps {
   /**
    * 0.7: your words. `creditsUsedUp`, `personBudgetReached` and `rateLimited` are shown by the chat beside its own
    * sentence when a limit stops a question; `loading`, `error`, `timeout`, `forbidden`, `expired`, `tryAgain` and
-   * `close` are its loading and error states. 300 characters each.
+   * `close` are its loading and error states. 300 characters each. 0.13.0: those you leave out say a named assistant's
+   * name ("Opening Asha…"), once the chat has said it.
    */
   texts?: ChatTexts
   /** 0.7: who the chat is for (any text, such as the signed-in person's id): when it changes, the chat starts from nothing with a new token. */
@@ -318,6 +323,7 @@ export interface DataSquaresChatProps {
   /**
    * 0.10: the assistant's face, in place of the embed app's: `'none'`, `'sparkle'` (DataSquares' AI mark) or one of the
    * drawn characters (`ASSISTANT_CHARACTERS`). Every face but the sparkle carries a small sparkle, which marks the AI.
+   * `'none'` shows the sparkle, as `'sparkle'` does (no face of its own, whatever the app's).
    */
   assistantFace?: AssistantFace
   /**
@@ -349,7 +355,7 @@ export interface DataSquaresChatProps {
   /** `default`, `transparent` (your page shows through), or a colour as hex. */
   background?: string
   font?: EmbedFont
-  /** The launcher's words (default "Ask AI"). */
+  /** The launcher's words (default "Ask AI"; 0.13.0: "Ask {name}" once the chat has said a named assistant). */
   launcherLabel?: string
   /** Where the launcher and the panel sit (default `bottom-right`). */
   position?: 'bottom-right' | 'bottom-left'
@@ -362,7 +368,10 @@ export interface DataSquaresChatProps {
   zIndex?: number
   /** How long after the frame loads the chat may stay silent before `onError` hears `timeout` (default 15000; 0: off). */
   loadTimeoutMs?: number
-  /** Shown over the frame while the chat loads (0.7: default the chat's own "Opening Ask AI…"; null: nothing). */
+  /**
+   * Shown over the frame while the chat loads (0.7: default the chat's own "Opening Ask AI…", 0.13.0: "Opening {name}…"
+   * once the chat has said a named assistant; null: nothing).
+   */
   loadingFallback?: ReactNode
   /**
    * Shown over the frame when the chat fails; a function receives the error and `retry`. 0.7: default the chat's own
@@ -373,7 +382,7 @@ export interface DataSquaresChatProps {
   /** On the box that holds the frame (every mode). */
   className?: string
   style?: CSSProperties
-  /** Accessible name for the iframe (default "DataSquares AI chat"). */
+  /** Accessible name for the iframe (default "DataSquares AI chat"; 0.13.0: "{name} chat" once the chat has said a named assistant). */
   frameTitle?: string
   /** The chat is ready to answer; with a menu token, the menu it asks about. */
   onReady?: (info: ChatReadyInfo) => void
@@ -498,11 +507,14 @@ function useNarrow(): boolean {
   return useSyncExternalStore(onNarrowChange, () => narrowQuery()?.matches ?? false, () => false)
 }
 
+/** 0.13.0: the launcher's face picture, in px. */
+const FACE_PX = 20
+
 const cssColour = (c: string | undefined, fallback: string) => (!c ? fallback : /^[0-9a-f]{3,8}$/i.test(c) ? `#${c}` : c)
 
-function Sparkle() {
+function Sparkle({ size = 16 }: { size?: number }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M12 3l1.9 5.6L19.5 10.5 13.9 12.4 12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" />
     </svg>
   )
@@ -529,7 +541,7 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
     logoUrl,
     background,
     font,
-    launcherLabel = 'Ask AI',
+    launcherLabel: ownLauncherLabel,
     position = 'bottom-right',
     panelWidth = 400,
     panelHeight = 600,
@@ -540,7 +552,7 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
     errorFallback,
     className,
     style,
-    frameTitle = 'DataSquares AI chat',
+    frameTitle: ownFrameTitle,
   } = props
   const warned = useRef(new Set<string>()).current
   const embedOrigin = useMemo(() => originOf(baseUrl), [baseUrl])
@@ -760,6 +772,18 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
   // 0.9.0: the chat's look as its page last said it, so the loading and error states match it.
   const [frameLook, setFrameLook] = useState<FrameLook | null>(null)
   useEffect(() => setFrameLook(recallFrameLook(embedOrigin)), [embedOrigin])
+  // 0.13.0: the assistant as its page last said it (per address and person), so the launcher, the states and the
+  // frame's name say its name. Another `identity` drops the last person's.
+  const [assistant, setAssistant] = useState<ChatAssistant | null>(null)
+  const keptFor = useRef<{ origin: string; identity: string | undefined } | null>(null)
+  useEffect(() => {
+    const was = keptFor.current
+    if (was && was.identity !== props.identity) forgetChatAssistant(was.origin, was.identity)
+    keptFor.current = { origin: embedOrigin, identity: props.identity }
+    setAssistant(recallChatAssistant(embedOrigin, props.identity))
+  }, [embedOrigin, props.identity])
+  const launcherLabel = ownLauncherLabel ?? launcherLabelOf(assistant)
+  const frameTitle = ownFrameTitle ?? frameTitleOf(assistant)
 
   const onMessage = (msg: EmbedOutMessage) => {
     const cb = callbacks.current
@@ -770,7 +794,12 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
           setFrameLook(look)
           rememberFrameLook(embedOrigin, look)
         }
-        if (msg.contentType === 'chat') cb.onReady?.({ items: msg.items ?? [] })
+        const said = chatAssistantOf(msg.assistant)
+        if (said) {
+          setAssistant(said)
+          rememberChatAssistant(embedOrigin, said, props.identity)
+        }
+        if (msg.contentType === 'chat') cb.onReady?.({ items: msg.items ?? [], ...(said ? { assistant: said } : {}) })
         break
       }
       case 'ds:chat-answer': {
@@ -1160,17 +1189,19 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
   const [stateInk, setStateInk] = useState<'#ffffff' | '#000000'>('#ffffff')
   useEffect(() => setStateInk(inkOn(accent)), [accent])
   const stateColours = { background: tokens.background ?? own?.background, text: tokens.text ?? own?.text, muted: tokens.mutedText ?? own?.mutedText }
+  // 0.13.0: the states' words: yours, else the package's, saying a named assistant's name.
+  const stateTexts = useMemo(() => textsWithAssistant(texts, assistant), [texts, assistant])
   let overlay: ReactNode = null
   if (status === 'loading') {
-    overlay = loadingFallback !== undefined ? loadingFallback : <ChatState kind="loading" texts={texts} dark={dark} accent={accent} accentInk={stateInk} onClose={mode !== 'inline' ? closeChat : undefined} colours={stateColours} />
+    overlay = loadingFallback !== undefined ? loadingFallback : <ChatState kind="loading" texts={stateTexts} dark={dark} accent={accent} accentInk={stateInk} onClose={mode !== 'inline' ? closeChat : undefined} colours={stateColours} />
   } else if (status === 'error' && lastError) {
     if (errorFallback !== undefined) overlay = typeof errorFallback === 'function' ? errorFallback(lastError, reloadHere) : errorFallback
     else {
       overlay = (
         <ChatState
           kind="error"
-          text={errorText(lastError, texts)}
-          texts={texts}
+          text={errorText(lastError, stateTexts)}
+          texts={stateTexts}
           dark={dark}
           accent={accent}
           accentInk={stateInk}
@@ -1182,6 +1213,11 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
     }
   }
 
+  // 0.13.0: the launcher's icon: the assistant's picture when it has one (the sparkle if it does not load).
+  const picture = launcherPictureOf(assistant)
+  const [failedPicture, setFailedPicture] = useState<string | null>(null)
+  // The app's sparkle badge on it, when the chat says its face carries one.
+  const badge = faceBadgeSize(FACE_PX)
   const launcher = folds && !open && props.launcher !== false && (
     <button
       ref={launcherRef}
@@ -1210,7 +1246,41 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
         pointerEvents: 'auto',
       }}
     >
-      <Sparkle />
+      {picture && picture !== failedPicture ? (
+        <span style={{ position: 'relative', display: 'inline-grid', flex: 'none', width: FACE_PX, height: FACE_PX }}>
+          <img
+            src={picture}
+            alt=""
+            width={FACE_PX}
+            height={FACE_PX}
+            onError={() => setFailedPicture(picture)}
+            data-ds-chat-launcher-face=""
+            style={{ display: 'block', width: FACE_PX, height: FACE_PX, borderRadius: '50%', objectFit: 'cover' }}
+          />
+          {assistant?.badge && (
+            <span
+              data-ds-chat-launcher-badge=""
+              style={{
+                position: 'absolute',
+                right: badge.out,
+                bottom: badge.out,
+                display: 'grid',
+                placeItems: 'center',
+                width: badge.size,
+                height: badge.size,
+                borderRadius: '50%',
+                background: launcherInk,
+                color: cssColour(primaryColor, '#111827'),
+                boxShadow: `0 0 0 1.5px ${cssColour(primaryColor, '#111827')}`,
+              }}
+            >
+              <Sparkle size={badge.icon} />
+            </span>
+          )}
+        </span>
+      ) : (
+        <Sparkle />
+      )}
       {launcherLabel}
     </button>
   )
