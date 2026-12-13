@@ -28,10 +28,15 @@ describe('the assistant in the chat address', () => {
     expect(new URL(buildChatUrl({ baseUrl: BASE, assistantFace: 'none' })).searchParams.get('face')).toBe('none')
   })
 
-  it('names the twelve drawn characters a face may be', () => {
-    expect(ASSISTANT_CHARACTERS).toEqual(['owl', 'fox', 'cat', 'bear', 'penguin', 'bee', 'octopus', 'robot', 'sprout', 'cloud', 'sun', 'planet'])
+  it('names the 55 drawn characters a face may be, the first twelve where they were', () => {
+    // The first twelve keep their places; 0.14 adds the rest of the 55 after them, as the chat orders them.
+    expect(ASSISTANT_CHARACTERS.slice(0, 12)).toEqual(['owl', 'fox', 'cat', 'bear', 'penguin', 'bee', 'octopus', 'robot', 'sprout', 'cloud', 'sun', 'planet'])
+    expect(ASSISTANT_CHARACTERS).toHaveLength(55)
+    expect(new Set(ASSISTANT_CHARACTERS).size).toBe(55)
+    expect(ASSISTANT_CHARACTERS.filter((c) => c.startsWith('human-'))).toHaveLength(24)
+    expect(ASSISTANT_CHARACTERS.at(-1)).toBe('human-pixie-gold-glasses')
     const faces: AssistantFace[] = ['none', 'sparkle', ...ASSISTANT_CHARACTERS]
-    expect(faces).toHaveLength(14)
+    expect(faces).toHaveLength(57)
   })
 
   it('DataSquaresChat puts them in its frame, and a change loads the frame again', () => {

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.0
+
+### Added
+
+- **55 faces for the assistant.** `ASSISTANT_CHARACTERS` and `assistantFace`
+  take every face the chat offers: the first twelve, as before, then more
+  characters and creatures (rabbit, dog, frog, koala, elephant, lion,
+  hedgehog, whale, chick, rocket, mountain, lighthouse, dragon, cloud-sheep,
+  mushroom, fuzzball, pebble, jellyfish, firefly) and 24 drawn human faces
+  (`human-side-part` … `human-pixie-gold-glasses`). The first twelve keep
+  their places. A chat page that doesn't know a face yet (one from before
+  the 55) leaves it, as with any face it can't show: the embed app's face
+  stays, else the workspace's.
+
 ## 0.13.0
 
 ### Added

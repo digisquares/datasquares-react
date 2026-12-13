@@ -125,9 +125,19 @@ export interface ChatUrlOptions {
   downloads?: false | readonly ChatDownload[]
 }
 
-/** 0.10: the drawn characters an assistant's face may be (each shown with a small sparkle, which marks the AI). */
+/**
+ * 0.10: the drawn characters an assistant's face may be (each shown with a small sparkle, which marks the AI). 0.14:
+ * all 55, in the chat's own order: the first twelve, then more characters and creatures, then drawn human faces
+ * (`human-…`). A face a chat page doesn't know yet is left: the embed app's face stays, else the workspace's.
+ */
 export const ASSISTANT_CHARACTERS = [
   'owl', 'fox', 'cat', 'bear', 'penguin', 'bee', 'octopus', 'robot', 'sprout', 'cloud', 'sun', 'planet',
+  'rabbit', 'dog', 'frog', 'koala', 'elephant', 'lion', 'hedgehog', 'whale', 'chick', 'rocket', 'mountain', 'lighthouse',
+  'human-side-part', 'human-wavy', 'human-curly-glasses', 'human-coily', 'human-braids', 'human-bun',
+  'human-fade-beard', 'human-silver-glasses', 'human-grey-beard', 'human-fringe', 'human-wavy-moustache', 'human-long-curly',
+  'dragon', 'cloud-sheep', 'mushroom', 'fuzzball', 'pebble', 'jellyfish', 'firefly',
+  'human-ponytail', 'human-locs', 'human-shaved-headphones', 'human-grey-crop', 'human-black-square-glasses', 'human-red-curls',
+  'human-afro-puffs', 'human-buzz-beard', 'human-grey-streaks', 'human-beanie', 'human-cap', 'human-pixie-gold-glasses',
 ] as const
 export type AssistantCharacter = (typeof ASSISTANT_CHARACTERS)[number]
 /**
