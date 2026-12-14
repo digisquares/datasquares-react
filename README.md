@@ -359,8 +359,10 @@ menu — every dashboard and report of the person's menu. Or, standalone, it is 
 AI data analyst over the app's data models ([below](#a-standalone-ai-data-analyst)).
 It uses the same token
 route as `<DataSquaresEmbed>`; the token's `role` must be `viewer_ai`, and the
-embed app's Ask AI on (Administration → Settings → Embedding). Questions spend
-the app's AI credits, within its monthly budgets and hourly limits.
+embed app's Ask AI on (Administration → Settings → Embedding). Your customers'
+questions spend the AI credits your company bought, never below zero; people of
+your own company ask from their own credits. Both stay within the app's monthly
+budgets and hourly limits.
 
 ```tsx
 import { DataSquaresChat } from '@digisquares/datasquares-react'
@@ -422,8 +424,9 @@ the chat instead of under it. For example `dockPush="[data-ask-ai-room]"` on a
 beside the split (a wide side menu), `splitWidth` sets a narrower split.
 
 `views` lists the views the person may pick: the chat's heading then has one
-switch with those views (and no other Full screen control). On a phone the
-switch leaves `split` out. Pass `view` (controlled, with `onViewChange`) or
+switch with those views (and no other Full screen control). On a phone (640 px
+or narrower) the chat shows full screen with Close only, and no switch
+([On a phone, and in full screen](#on-a-phone-and-in-full-screen-090)). Pass `view` (controlled, with `onViewChange`) or
 `defaultView`, and keep what `onViewChange` hears to open the chat the same way
 next time. `setView()` shows any of the three, whether or not the person may
 pick it, except while your page owns the opening (0.7, below) and the chat is
@@ -539,7 +542,7 @@ and there is no switch.
 |---|---|
 | `scope` | A menu token: `view` keeps the chat on the item the session opens (`item`); default the whole menu. |
 | `standalone` | The analyst alone (default `false`): the chat answers only from the app's data models ([below](#a-standalone-ai-data-analyst)). |
-| `title`, `greeting`, `placeholder` | The chat's heading (default "Ask AI"), what it says before the first question, the question field's placeholder. |
+| `title`, `greeting`, `placeholder` | The chat's heading (default: the assistant's name, else "Ask AI"), what it says before the first question, the question field's placeholder. |
 | `suggestions` | Up to four questions to start with (default: questions about the menu's first items). |
 | `conversation` | One of the person's earlier conversations to open first (its id, from `onConversationChange`). |
 | `assistantName`, `assistantFace` | 0.10: the assistant's name (24 characters at most) and face over its answers, on the empty chat and in the question box, in place of the embed app's: `'none'`, `'sparkle'` or one of the drawn characters (`ASSISTANT_CHARACTERS`, 55 since 0.14: owl, fox, cat, bear, penguin, bee, octopus, robot, sprout, cloud, sun, planet, then more characters and creatures such as rabbit, dragon and jellyfish, and 24 drawn human faces such as `human-wavy` and `human-cap`; a chat page that doesn't know a face yet leaves it: the embed app's face stays, else the workspace's). `'none'` now means the sparkle, as `'sparkle'` does: no face of its own, whatever the app's (an older chat page showed no face at all). Every face but the sparkle carries a small sparkle, which marks the AI. A name or face the chat cannot show leaves the app's. |
@@ -702,7 +705,7 @@ customers.
 When an answer shows a chart or a table, `onAnswer` (and `ds-answer`'s
 `detail`) carries it as data, so your page can keep it, send it on, or draw it
 in its own look. Charts and tables are drawn from the server's own rows, never
-numbers the model wrote. Each field is there only when the answer showed
+numbers the AI wrote. Each field is there only when the answer showed
 something.
 
 ```tsx
@@ -813,7 +816,7 @@ The same chat and embed as plain custom elements, for any page: no framework,
 nothing to build. One script defines both:
 
 ```html
-<script type="module" src="https://unpkg.com/@digisquares/datasquares-react@0.7.0/dist/element.js"></script>
+<script type="module" src="https://unpkg.com/@digisquares/datasquares-react@0.9.1/dist/element.js"></script>
 
 <datasquares-embed id="board" base-url="https://app.datasquares.ai" token-url="/analytics-token" menu="tabs"></datasquares-embed>
 
