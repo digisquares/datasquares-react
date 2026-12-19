@@ -264,6 +264,8 @@ export interface EmbedChatAnswerMessage {
   answer: string
   blocked: boolean
   followUps?: string[]
+  /** 0.16: each follow-up as its chip reads (`label`) beside the text pressing it sends (`question`), in the same order. */
+  followUpChoices?: ChatFollowUpChoice[]
   answerIndex?: number | null
   charts?: ChatChart[]
   tables?: ChatTable[]
@@ -305,7 +307,15 @@ export interface EmbedChatFollowUpMessage {
   version: typeof EMBED_PROTOCOL_VERSION
   conversationId: string | null
   question: string
+  /** 0.16: the words on the chip the person pressed (a suggestion's are its question); absent from an older chat page. */
+  label?: string
   source: 'follow-up' | 'suggestion'
+}
+
+/** 0.16: a follow-up as its chip reads (`label`) and the text pressing it sends as the question (`question`). */
+export interface ChatFollowUpChoice {
+  label: string
+  question: string
 }
 
 /** The chat shows another conversation (a new one: null until its first answer). */
@@ -684,6 +694,17 @@ const MAX_CREDITS_LOW_MESSAGE_CHARS = 200
  * An answer's `creditsLow`, from untrusted message data: `left` whole credits (0 or more) and a line of 1 to 200
  * characters; undefined when either is not so.
  */
+/** 0.16: an answer's `followUpChoices` from untrusted message data: each with text for both, those fields only; undefined when none is left. */
+export function boundedFollowUpChoices(value: unknown): ChatFollowUpChoice[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const out = value.flatMap((c) =>
+    isRecord(c) && typeof c.label === 'string' && c.label.trim() !== '' && typeof c.question === 'string' && c.question.trim() !== ''
+      ? [{ label: c.label, question: c.question }]
+      : [],
+  )
+  return out.length ? out : undefined
+}
+
 export function boundedCreditsLow(value: unknown): ChatCreditsLow | undefined {
   if (!isRecord(value) || !isWholeCount(value.left)) return undefined
   const message = value.message
@@ -898,6 +919,7 @@ export function isEmbedOutMessage(data: unknown): data is EmbedOutMessage {
       return (
         (msg.conversationId === null || typeof msg.conversationId === 'string') &&
         typeof msg.question === 'string' &&
+        (msg.label === undefined || typeof msg.label === 'string') &&
         (msg.source === 'follow-up' || msg.source === 'suggestion')
       )
     case 'ds:conversation-change':

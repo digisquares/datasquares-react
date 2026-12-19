@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.16.0
+
+### Added
+
+- **A follow-up as its chip reads.** `onAnswer` (and `ds-answer`) carries
+  `followUpChoices`, each follow-up the answer offers as its chip reads
+  (`label`) beside the text pressing it sends (`question`), in the same order
+  as `followUps`. `onFollowUp` (and `ds-follow-up`) carries `label`, the words
+  on the chip the person pressed. Both are present when the chat page says
+  them; `followUps` and `question` stay as before. `simulateChat()` takes them
+  too.
+
 ## 0.15.0
 
 ### Added

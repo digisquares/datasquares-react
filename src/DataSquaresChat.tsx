@@ -57,6 +57,7 @@ import {
   boundedChatCharts,
   boundedChatTables,
   boundedCreditsLow,
+  boundedFollowUpChoices,
   chatLimitExtras,
   chatViewOf,
   chatViewsOf,
@@ -65,6 +66,7 @@ import {
   type ChatChart,
   type ChatContext,
   type ChatCreditsLow,
+  type ChatFollowUpChoice,
   type ChatFeedbackReason,
   type ChatLayout,
   type ChatMode,
@@ -105,7 +107,7 @@ import {
 
 export type { ChatDock } from './chat-views.js'
 export type { ChatTexts } from './chat-host.js'
-export type { ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatFeedbackReason, ChatLayout, ChatMode, ChatTable, ChatView, ChatVisualSource } from './protocol.js'
+export type { ChatChart, ChatColumnFormat, ChatContext, ChatCreditsLow, ChatDateGrain, ChatFollowUpChoice, ChatFeedbackReason, ChatLayout, ChatMode, ChatTable, ChatView, ChatVisualSource } from './protocol.js'
 
 /** What a docked chat sits under: the top bar's height in px, a CSS selector of it, the element, or a ref to it. */
 export type ChatDockTop = number | string | Element | RefObject<Element | null> | null
@@ -128,6 +130,8 @@ export interface ChatAnswer {
   blocked: boolean
   /** The follow-up questions it offers. */
   followUps: string[]
+  /** 0.16: each follow-up as its chip reads beside the text it sends (present when the chat page says them). */
+  followUpChoices?: ChatFollowUpChoice[]
   /** Its number in the conversation (0 first), as `onFeedback` names it; null when it was not kept. */
   answerIndex: number | null
   /** The charts it showed, as data (present only when it showed one): drawn from the server's own rows. */
@@ -173,6 +177,8 @@ export interface ChatSaved {
 export interface ChatFollowUp {
   conversationId: string | null
   question: string
+  /** 0.16: the words on the chip the person pressed (absent from an older chat page). */
+  label?: string
   /** `follow-up`: offered under an answer; `suggestion`: one of the questions to start with. */
   source: 'follow-up' | 'suggestion'
 }
@@ -807,12 +813,14 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
         const charts = boundedChatCharts(msg.charts)
         const tables = boundedChatTables(msg.tables)
         const creditsLow = boundedCreditsLow(msg.creditsLow)
+        const followUpChoices = boundedFollowUpChoices(msg.followUpChoices)
         cb.onAnswer?.({
           question: msg.question,
           answer: msg.answer,
           conversationId: msg.conversationId,
           blocked: msg.blocked,
           followUps: msg.followUps ?? [],
+          ...(followUpChoices ? { followUpChoices } : {}),
           answerIndex: msg.answerIndex ?? null,
           ...(charts ? { charts } : {}),
           ...(tables ? { tables } : {}),
@@ -827,7 +835,7 @@ export const DataSquaresChat = forwardRef<DataSquaresChatHandle, DataSquaresChat
         cb.onSaved?.({ conversationId: msg.conversationId, answerIndex: msg.answerIndex, title: msg.title, dashboardId: msg.dashboardId, dashboardName: msg.dashboardName })
         break
       case 'ds:chat-follow-up':
-        cb.onFollowUp?.({ conversationId: msg.conversationId, question: msg.question, source: msg.source })
+        cb.onFollowUp?.({ conversationId: msg.conversationId, question: msg.question, ...(typeof msg.label === 'string' ? { label: msg.label } : {}), source: msg.source })
         break
       case 'ds:conversation-change':
         cb.onConversationChange?.(msg.conversationId)
