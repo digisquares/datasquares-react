@@ -32,6 +32,7 @@ export type {
   ChatContext,
   ChatCreditsLow,
   ChatDateGrain,
+  ChatFollowUpChoice,
   ChatTable,
   ChatVisualSource,
   ChatFeedbackReason,

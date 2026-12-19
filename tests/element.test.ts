@@ -238,6 +238,17 @@ describe('<datasquares-chat>', () => {
     expect(el.status).toBe('ready')
   })
 
+  it('0.16: ds-answer carries each follow-up as its chip reads, ds-follow-up the words on the chip pressed', () => {
+    const el = chat({ mode: 'inline' })
+    const sim = simulateChat(frameOf(el)!, { act: now })
+    const answers = events(el, 'ds-answer')
+    const picks = events(el, 'ds-follow-up')
+    sim.answer({ question: 'q', answer: 'a', followUps: ['b?'], followUpChoices: [{ label: 'B', question: 'b?' }] })
+    sim.followUp({ question: 'b?', label: 'B' })
+    expect(answers).toEqual([{ question: 'q', answer: 'a', conversationId: null, blocked: false, followUps: ['b?'], followUpChoices: [{ label: 'B', question: 'b?' }], answerIndex: null }])
+    expect(picks).toEqual([{ conversationId: null, question: 'b?', label: 'B', source: 'follow-up' }])
+  })
+
   it('0.5: standalone (attribute or property) asks for the analyst alone; ds-answer carries the charts and tables', () => {
     const el = chat({ mode: 'inline' })
     expect(el.standalone).toBe(false)

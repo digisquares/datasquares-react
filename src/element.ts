@@ -27,6 +27,7 @@ import {
   boundedChatCharts,
   boundedChatTables,
   boundedCreditsLow,
+  boundedFollowUpChoices,
   chatLimitExtras,
   chatViewOf,
   chatViewsOf,
@@ -1044,12 +1045,14 @@ export class DataSquaresChatElement extends FrameElement {
         const charts = boundedChatCharts(msg.charts)
         const tables = boundedChatTables(msg.tables)
         const creditsLow = boundedCreditsLow(msg.creditsLow)
+        const followUpChoices = boundedFollowUpChoices(msg.followUpChoices)
         this.emit('ds-answer', {
           question: msg.question,
           answer: msg.answer,
           conversationId: msg.conversationId,
           blocked: msg.blocked,
           followUps: msg.followUps ?? [],
+          ...(followUpChoices ? { followUpChoices } : {}),
           answerIndex: msg.answerIndex ?? null,
           ...(charts ? { charts } : {}),
           ...(tables ? { tables } : {}),
@@ -1064,7 +1067,7 @@ export class DataSquaresChatElement extends FrameElement {
         this.emit('ds-saved', { conversationId: msg.conversationId, answerIndex: msg.answerIndex, title: msg.title, dashboardId: msg.dashboardId, dashboardName: msg.dashboardName })
         break
       case 'ds:chat-follow-up':
-        this.emit('ds-follow-up', { conversationId: msg.conversationId, question: msg.question, source: msg.source })
+        this.emit('ds-follow-up', { conversationId: msg.conversationId, question: msg.question, ...(typeof msg.label === 'string' ? { label: msg.label } : {}), source: msg.source })
         break
       case 'ds:conversation-change':
         this.emit('ds-conversation-change', { conversationId: msg.conversationId })
