@@ -197,6 +197,13 @@ export interface DataSquaresEmbedHandle {
   setPage: (pageId: string) => void
   /** Re-fetch the shared content. Waits until the embed listens. */
   refresh: () => void
+  /**
+   * Pause the updates of an embed opened with `refresh` in its address (its figures stay as they are), for a pause
+   * control of your page's own. Waits until the embed listens.
+   */
+  pauseUpdates: () => void
+  /** Let those updates go on again. Waits until the embed listens. */
+  resumeUpdates: () => void
   /** A menu token: open another item of the person's menu, in the same frame and session. Waits until the embed listens. */
   open: (itemId: string) => void
   /** Load the embed again from the start (a new page in the frame, a new token with `getToken`). */
@@ -213,7 +220,7 @@ interface PendingState {
 }
 
 /** Commands of these kinds replace a waiting one of the same kind: only the last matters to the embed. */
-const LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-filters', 'ds:set-page', 'ds:refresh', 'ds:open'])
+const LAST_WINS: ReadonlySet<EmbedInMessage['type']> = new Set(['ds:set-params', 'ds:set-filters', 'ds:set-page', 'ds:refresh', 'ds:open', 'ds:pause-updates', 'ds:resume-updates'])
 
 let requestCounter = 0
 
@@ -371,6 +378,8 @@ export const DataSquaresEmbed = forwardRef<DataSquaresEmbedHandle, DataSquaresEm
         setFilters: (filters) => post({ type: 'ds:set-filters', version: EMBED_PROTOCOL_VERSION, filters: [...filters] }),
         setPage: (pageId) => post({ type: 'ds:set-page', version: EMBED_PROTOCOL_VERSION, pageId }),
         refresh: () => post({ type: 'ds:refresh', version: EMBED_PROTOCOL_VERSION }),
+        pauseUpdates: () => post({ type: 'ds:pause-updates', version: EMBED_PROTOCOL_VERSION }),
+        resumeUpdates: () => post({ type: 'ds:resume-updates', version: EMBED_PROTOCOL_VERSION }),
         open: (itemId) => {
           if (DEV && itemsRef.current && !itemsRef.current.some((i) => i.id === itemId)) {
             warnOnce(

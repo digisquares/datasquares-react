@@ -153,6 +153,12 @@ describe('<DataSquaresEmbed> message validation', () => {
 
     act(() => ref.current!.refresh())
     expect(post).toHaveBeenCalledWith({ type: 'ds:refresh', version: 1 }, BASE)
+
+    // An embed that updates by itself (refresh in its address) pauses and resumes them, for a control of the host's own.
+    act(() => ref.current!.pauseUpdates())
+    expect(post).toHaveBeenCalledWith({ type: 'ds:pause-updates', version: 1 }, BASE)
+    act(() => ref.current!.resumeUpdates())
+    expect(post).toHaveBeenCalledWith({ type: 'ds:resume-updates', version: 1 }, BASE)
   })
 
   it('getState resolves on the matching requestId reply', async () => {

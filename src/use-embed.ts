@@ -45,6 +45,10 @@ export interface UseDataSquaresEmbed {
   setFilters: (filters: ReadonlyArray<EmbedFilterInput | EmbedFilter>) => void
   setPage: (pageId: string) => void
   refresh: () => void
+  /** Pause an embed's own updates (`refresh` in its address), for a pause control of your page's own. */
+  pauseUpdates: () => void
+  /** Let those updates go on again. */
+  resumeUpdates: () => void
   /** A menu token: open another item of the menu. */
   open: (itemId: string) => void
   reload: () => void
@@ -124,6 +128,8 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
   const setFilters = useCallback((f: ReadonlyArray<EmbedFilterInput | EmbedFilter>) => ref.current?.setFilters(f), [])
   const setPage = useCallback((id: string) => ref.current?.setPage(id), [])
   const refresh = useCallback(() => ref.current?.refresh(), [])
+  const pauseUpdates = useCallback(() => ref.current?.pauseUpdates(), [])
+  const resumeUpdates = useCallback(() => ref.current?.resumeUpdates(), [])
   const open = useCallback((itemId: string) => ref.current?.open(itemId), [])
   const reload = useCallback(() => ref.current?.reload(), [])
   const requestFullscreen = useCallback(
@@ -135,5 +141,5 @@ export function useDataSquaresEmbed(callbacks: HookCallbacks = {}): UseDataSquar
     [],
   )
 
-  return { bind, status, error, contentType, items, item, pages, pageId, filters, setParams, setFilters, setPage, refresh, open, reload, requestFullscreen, getState }
+  return { bind, status, error, contentType, items, item, pages, pageId, filters, setParams, setFilters, setPage, refresh, pauseUpdates, resumeUpdates, open, reload, requestFullscreen, getState }
 }

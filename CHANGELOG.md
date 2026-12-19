@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.15.0
+
+### Added
+
+- **Pause an embed that updates itself.** `pauseUpdates()` and `resumeUpdates()`
+  on the `<DataSquaresEmbed>` handle, `useDataSquaresEmbed()` and
+  `<datasquares-embed>` hold and resume the updates of an embed opened with
+  `refresh=<seconds>` in its address, for a pause control of your page's own
+  (WCAG 2.2.2). The interval in the address is kept. They wait, as `refresh`
+  does, until the embed listens; an embed page older than 19 Dec 2026 ignores
+  them. The embed itself offers **Pause updates** too: in its toolbar, or, with
+  the toolbar hidden, as its first Tab stop, out of sight until focused, with
+  **Space** or **K**.
+
 ## 0.14.0
 
 ### Added

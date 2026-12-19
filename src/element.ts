@@ -1518,7 +1518,7 @@ const boolAttr = (v: string | null): boolean | undefined => (v === null ? undefi
  * person, `token-url` (or a `getToken` property); for a share link, `share-token` and `content-id`; `theme`, `toolbar`,
  * `primary-color`, `logo-url`, `page`, `tabs`, `background`, `font`, `padding`, `item`, `menu`, `params` (JSON),
  * `height` (default 600), `auto-height` (grow to the content), `load-timeout`, `frame-title`. Methods: `setParams`,
- * `setFilters`, `setPage`, `open`, `refresh`, `getState`, `reload`. Events: `ds-ready`, `ds-item-change`, `ds-page-change`,
+ * `setFilters`, `setPage`, `open`, `refresh`, `pauseUpdates`, `resumeUpdates`, `getState`, `reload`. Events: `ds-ready`, `ds-item-change`, `ds-page-change`,
  * `ds-point-click`, `ds-filter-change`, `ds-resize`, `ds-error`, `ds-status-change`.
  */
 export class DataSquaresEmbedElement extends FrameElement {
@@ -1583,6 +1583,16 @@ export class DataSquaresEmbedElement extends FrameElement {
   /** Load the content again (picks up what was published since). */
   refresh(): void {
     this.post({ type: 'ds:refresh', version: EMBED_PROTOCOL_VERSION })
+  }
+
+  /** Pause the updates of an embed opened with `refresh` in its address, for a pause control of your page's own. */
+  pauseUpdates(): void {
+    this.post({ type: 'ds:pause-updates', version: EMBED_PROTOCOL_VERSION })
+  }
+
+  /** Let those updates go on again. */
+  resumeUpdates(): void {
+    this.post({ type: 'ds:resume-updates', version: EMBED_PROTOCOL_VERSION })
   }
 
   /** The embed's page and parameter values; rejects after 5 s without an answer. */

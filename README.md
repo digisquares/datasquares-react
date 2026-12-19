@@ -267,6 +267,8 @@ embed.current?.setParams({ region: 'east' })   // wins over the URL's p_* defaul
 embed.current?.setFilters([{ fieldId: 'f-region', operator: 'in', value: ['East', 'West'] }])  // [] clears them
 embed.current?.setPage('page-id')
 embed.current?.refresh()                       // re-fetch the content
+embed.current?.pauseUpdates()                  // hold an embed's own updates (refresh in its address)
+embed.current?.resumeUpdates()                 // let them go on again
 embed.current?.open('item-id')                 // a menu token: another item of the menu
 embed.current?.reload()                        // load the embed again from the start (e.g. after a timeout)
 await embed.current?.requestFullscreen()       // from a click: browsers allow full screen only after one
@@ -275,9 +277,28 @@ const { pageId, params } = await embed.current!.getState()   // rejects after 5 
 
 Commands can be sent as soon as the ref is set, e.g. from an effect on mount:
 until the page in the frame is listening, they wait, and go out when it first
-speaks. Only the last `setParams`, `setFilters`, `setPage`, `refresh` and `open` wait — each
-replaces the one before. When `src` changes (another dashboard, page, theme or params)
+speaks. Only the last `setParams`, `setFilters`, `setPage`, `refresh`, `open`, `pauseUpdates` and
+`resumeUpdates` wait — each replaces the one before. When `src` changes (another dashboard, page, theme or params)
 or after `reload()`, the new page is waited for the same way.
+
+### Pausing an embed that updates itself
+
+An embed whose address carries `refresh=<seconds>` reads its figures again on that interval. Anything that updates
+by itself must be possible to pause (WCAG 2.2.2), and the embed offers that in three ways:
+
+- with its toolbar shown, **Pause updates** sits in the toolbar, beside how often it updates;
+- with its toolbar hidden, **Pause updates** is the embed's first Tab stop, out of sight until it has the keyboard's
+  focus (as a skip link), so your page is not cluttered; **Space** or **K** pauses and resumes too while nothing in
+  the embed has the focus;
+- `pauseUpdates()` and `resumeUpdates()` do the same from your page, for a control of your own:
+
+```ts
+embed.current?.pauseUpdates()    // its figures stay as they are
+embed.current?.resumeUpdates()   // it reads them again on its interval
+```
+
+Pausing is the embed's own: the interval in its address is kept. Needs the DataSquares embed page of 19 Dec 2026 or
+later; an older one ignores both commands.
 
 ### Setting the filters
 
@@ -322,8 +343,8 @@ function Analytics() {
 
 It gives `status` (`loading` · `ready` · `error`), `error`, `contentType`,
 `items` and `item` (a menu token's), `pages`, `pageId`, `filters`, and the
-commands (`setParams`, `setFilters`, `setPage`, `refresh`, `open`, `reload`,
-`requestFullscreen`, `getState`). Pass your own `onReady`, `onItemChange`,
+commands (`setParams`, `setFilters`, `setPage`, `refresh`, `pauseUpdates`, `resumeUpdates`, `open`,
+`reload`, `requestFullscreen`, `getState`). Pass your own `onReady`, `onItemChange`,
 `onError`, `onPageChange`, `onFilterChange`, `onStatusChange` or `onPointClick`
 to the hook, not to the component after `{...embed.bind}`, where they would
 replace the hook's.
@@ -925,7 +946,7 @@ chat.ask('Why did margin drop?')
 | `load-timeout`, `frame-title` | As the React props. |
 
 Methods: `setParams(params)`, `setFilters(filters)`, `setPage(id)`, `open(itemId)`, `refresh()`,
-`getState()` (a promise), `reload()`. Events: `ds-ready`, `ds-item-change`,
+`pauseUpdates()`, `resumeUpdates()`, `getState()` (a promise), `reload()`. Events: `ds-ready`, `ds-item-change`,
 `ds-page-change`, `ds-point-click`, `ds-filter-change`, `ds-resize`, `ds-error`,
 `ds-status-change`.
 

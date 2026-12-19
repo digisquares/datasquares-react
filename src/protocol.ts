@@ -448,6 +448,21 @@ export interface RefreshCommand {
   version: typeof EMBED_PROTOCOL_VERSION
 }
 
+/**
+ * Hold the embed's own updates: an embed opened with `refresh` in its address reads its figures on that interval until
+ * it is resumed. The interval itself is kept.
+ */
+export interface PauseUpdatesCommand {
+  type: 'ds:pause-updates'
+  version: typeof EMBED_PROTOCOL_VERSION
+}
+
+/** Let the embed's own updates go on again. */
+export interface ResumeUpdatesCommand {
+  type: 'ds:resume-updates'
+  version: typeof EMBED_PROTOCOL_VERSION
+}
+
 export interface GetStateCommand {
   type: 'ds:get-state'
   version: typeof EMBED_PROTOCOL_VERSION
@@ -564,6 +579,8 @@ export type EmbedInMessage =
   | SetFiltersCommand
   | SetPageCommand
   | RefreshCommand
+  | PauseUpdatesCommand
+  | ResumeUpdatesCommand
   | GetStateCommand
   | TokenCommand
   | OpenCommand
