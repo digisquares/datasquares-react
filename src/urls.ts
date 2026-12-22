@@ -206,5 +206,7 @@ export function buildChatUrl(opts: ChatUrlOptions): string {
   set('face', opts.assistantFace)
   const downloads = chatDownloadsOf(opts.downloads)
   if (downloads !== undefined) url.searchParams.set('downloads', downloads === false || downloads.length === 0 ? 'none' : downloads.join(','))
+  // This package reads every kind of chart (CHAT_CHART_KINDS): without it, the chat hands your page the kinds an earlier one knows.
+  url.searchParams.set('charts', 'all')
   return url.toString()
 }

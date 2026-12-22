@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Every kind of chart an answer shows.** `onAnswer` (and `ds-answer`)
+  carries a combination, scatter, waterfall, heatmap, treemap, funnel or map
+  as data, as it does a bar, line, area or pie (`CHAT_CHART_KINDS`,
+  `ChatChartKind`), and up to 1,000 labels a chart. If your code switches on
+  `kind`, give it a default: draw a kind it does not know as a table of the
+  chart's labels and series. With an earlier version of this package, those
+  kinds arrive as tables.
+
 ## 0.16.0
 
 ### Added

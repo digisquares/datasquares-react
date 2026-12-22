@@ -201,6 +201,16 @@ export type ChatColumnFormat =
   | { kind: 'date'; grain?: ChatDateGrain }
 
 /**
+ * The kinds of chart an answer shows. Each is its labels and series: a `combo` draws its first series as bars and the
+ * others as lines, on one scale; a `scatter` has a point for each label, its first two series the point's two numbers
+ * and a third, when there is one, its size; a `waterfall`'s one series holds the steps, in order; a `heatmap` has a row
+ * of cells for each series; a `treemap`, a `funnel` and a `map` have one series, a value for each part, stage or place
+ * (a country or a US state, by name).
+ */
+export const CHAT_CHART_KINDS = ['bar', 'line', 'area', 'pie', 'combo', 'scatter', 'waterfall', 'heatmap', 'treemap', 'funnel', 'map'] as const
+export type ChatChartKind = (typeof CHAT_CHART_KINDS)[number]
+
+/**
  * A chart an answer showed, as data: drawn from the server's own rows, never numbers the model wrote. `labels` are the
  * categories (or dates) along it; each series has one value a label (null: none) and may say how the chat wrote them
  * (`format`); `labelFormat`, how it wrote the labels when they are dates grouped by a period. `item` is the dashboard
@@ -213,7 +223,7 @@ export type ChatColumnFormat =
  */
 export interface ChatChart {
   title: string
-  kind: 'bar' | 'line' | 'area' | 'pie'
+  kind: ChatChartKind
   labels: string[]
   series: Array<{ name: string; values: Array<number | null>; format?: ChatColumnFormat }>
   labelFormat?: ChatColumnFormat
@@ -644,9 +654,9 @@ const isMenuItem = (i: unknown): i is EmbedMenuItem =>
   (i.section === null || typeof i.section === 'string')
 
 /** The most of an answer's charts and tables the SDK keeps: what is past them is left out, and a chart or table cut short is `truncated`. */
-export const CHAT_VISUAL_LIMITS = { charts: 3, tables: 3, labels: 50, columns: 12, rows: 200 } as const
+export const CHAT_VISUAL_LIMITS = { charts: 3, tables: 3, labels: 1000, columns: 12, rows: 200 } as const
 
-const CHART_KINDS: ReadonlySet<unknown> = new Set(['bar', 'line', 'area', 'pie'])
+const CHART_KINDS: ReadonlySet<unknown> = new Set(CHAT_CHART_KINDS)
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
@@ -813,7 +823,7 @@ function boundedTable(t: unknown): ChatTable | null {
 
 /**
  * An answer's `charts`, from untrusted message data: only the well-formed ones (text where text is expected, a `kind`
- * of the four, values that are numbers or null), 3 at most, each with 50 labels at most; undefined when none is left.
+ * of `CHAT_CHART_KINDS`, values that are numbers or null), 3 at most, each with 1,000 labels at most; undefined when none is left.
  */
 export function boundedChatCharts(value: unknown): ChatChart[] | undefined {
   if (!Array.isArray(value)) return undefined

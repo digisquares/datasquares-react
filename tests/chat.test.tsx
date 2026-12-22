@@ -12,7 +12,7 @@ import { render, cleanup, screen, fireEvent, act } from '@testing-library/react'
 import { DataSquaresChat, type DataSquaresChatHandle } from '../src/DataSquaresChat.js'
 import { useDataSquaresChat, type UseDataSquaresChat } from '../src/use-chat.js'
 import { buildChatUrl } from '../src/urls.js'
-import { isEmbedOutMessage, type ChatChart, type ChatTable, type EmbedMenuItem } from '../src/protocol.js'
+import { CHAT_CHART_KINDS, isEmbedOutMessage, type ChatChart, type ChatTable, type EmbedMenuItem } from '../src/protocol.js'
 import { simulateChat } from '../src/testing.js'
 
 const BASE = 'https://app.datasquares.ai'
@@ -57,6 +57,7 @@ describe('the chat URL', () => {
       greeting: 'Hello',
       placeholder: 'Type here',
       conversation: 'c-1',
+      charts: 'all',
     })
     expect(url.search).not.toMatch(/token/)
   })
@@ -93,6 +94,16 @@ describe('0.5: a standalone AI data analyst', () => {
     expect('charts' in plain || 'tables' in plain).toBe(false)
   })
 
+  it('onAnswer hears every kind of chart an answer shows', () => {
+    const onAnswer = vi.fn()
+    render(<DataSquaresChat baseUrl={BASE} getToken={getToken} defaultMode="inline" onAnswer={onAnswer} />)
+    const chat = simulateChat(frame())
+    for (const kind of CHAT_CHART_KINDS) {
+      chat.answer({ question: 'q', answer: 'a', conversationId: 'c-1', charts: [{ ...CHART, kind }] })
+      expect(onAnswer.mock.lastCall![0].charts).toEqual([{ ...CHART, kind }])
+    }
+  })
+
   it('keeps only well-formed charts and tables, within their bounds, and drops a field with none left', () => {
     const onAnswer = vi.fn()
     render(<DataSquaresChat baseUrl={BASE} getToken={getToken} defaultMode="inline" onAnswer={onAnswer} />)
@@ -105,7 +116,7 @@ describe('0.5: a standalone AI data analyst', () => {
         { ...CHART, labels: [1, 2] },
         { ...CHART, series: [{ name: 'x', values: ['12'] }] },
         CHART,
-        { ...CHART, title: 'Long', labels: Array.from({ length: 60 }, (_, i) => `d${i}`), series: [{ name: 's', values: Array.from({ length: 60 }, (_, i) => i) }] },
+        { ...CHART, title: 'Long', labels: Array.from({ length: 1_010 }, (_, i) => `d${i}`), series: [{ name: 's', values: Array.from({ length: 1_010 }, (_, i) => i) }] },
         CHART,
         CHART,
       ],
@@ -114,8 +125,8 @@ describe('0.5: a standalone AI data analyst', () => {
     const got = onAnswer.mock.calls[0]![0]
     expect(got.charts).toHaveLength(3)
     expect(got.charts[0]).toEqual(CHART)
-    expect(got.charts[1].labels).toHaveLength(50)
-    expect(got.charts[1].series[0].values).toHaveLength(50)
+    expect(got.charts[1].labels).toHaveLength(1_000)
+    expect(got.charts[1].series[0].values).toHaveLength(1_000)
     expect(got.charts[1].truncated).toBe(true)
     expect('tables' in got).toBe(false)
 

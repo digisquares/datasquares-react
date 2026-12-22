@@ -13,6 +13,7 @@ export type { UseDataSquaresChat, UseDataSquaresChatOptions, DataSquaresChatBind
 export { ASSISTANT_CHARACTERS, buildChatUrl, buildEmbedUrl, buildSessionEmbedUrl, embedOrigin } from './urls.js'
 export type { AssistantCharacter, AssistantFace, ChatDownload, ChatUrlOptions, EmbedFont, EmbedMenuLayout, EmbedUrlOptions } from './urls.js'
 export {
+  CHAT_CHART_KINDS,
   CHAT_CONTEXT_LIMITS,
   CHAT_VIEWS,
   CHAT_VISUAL_LIMITS,
@@ -28,6 +29,7 @@ export type {
   ChatAssistant,
   ChatAssistantFace,
   ChatChart,
+  ChatChartKind,
   ChatColumnFormat,
   ChatContext,
   ChatCreditsLow,

@@ -735,7 +735,7 @@ something.
   getToken={getToken}
   onAnswer={({ charts, tables }) => {
     for (const chart of charts ?? []) {
-      // { title, kind: 'bar' | 'line' | 'area' | 'pie', labels: ['North', 'South'],
+      // { title, kind: 'bar', labels: ['North', 'South'],
       //   series: [{ name: 'Revenue', values: [120, 95], format?: { kind: 'currency', currency: 'INR', decimals: 2 } }],
       //   labelFormat?, labelName?, seriesName?, valueName?, stacked?, source?, item?, truncated?, kept? }
       console.log(chart.title, chart.labels, chart.series)
@@ -751,9 +751,28 @@ something.
 
 `source` says where it was read from: `card` (a card of the app's content,
 which `item` names) or `query` (a result the analyst queried). The SDK keeps
-only well-formed entries, at most 3 charts and 3 tables, 50 labels a chart, 12
+only well-formed entries, at most 3 charts and 3 tables, 1,000 labels a chart, 12
 columns and 200 rows a table (`CHAT_VISUAL_LIMITS`); one cut short is
 `truncated`. The types are `ChatChart` and `ChatTable`.
+
+A chart's `kind` is one of `CHAT_CHART_KINDS` (`ChatChartKind`), and its
+labels and series say all it shows:
+
+| Kind | Its labels and series |
+|---|---|
+| `bar`, `line`, `area` | A value for each label, one bar group or line for each series (`stacked`: on one another). |
+| `pie` | One series: a value for each part. |
+| `combo` | The first series as bars, the others as lines, on one scale. |
+| `scatter` | A point for each label: the first two series are its two numbers; a third, when there is one, its size. |
+| `waterfall` | One series: the steps, in order, each added to the ones before it. |
+| `heatmap` | A row of cells for each series, a column for each label (`null`: an empty cell). |
+| `treemap`, `funnel` | One series: a value for each part or stage. |
+| `map` | One series: a value for each country or US state, by name. |
+
+The chat in the frame draws every kind itself, whichever version of this
+package your page has. An earlier version knows `bar`, `line`, `area` and
+`pie` alone: your page then gets the other kinds as tables of the same
+numbers, in `tables`. Draw a kind your page does not know as its table.
 
 The values stay raw numbers; the formats say how the chat wrote them, in the
 embed app's locale and currency, so your page can write them the same way
